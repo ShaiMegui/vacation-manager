@@ -1,0 +1,72 @@
+/** "YYYY-MM-DD", without time or time zone. */
+export type IsoDate = string;
+
+export type Role = "REQUESTER" | "VALIDATOR";
+export type RequestStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+
+export interface User {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: Role;
+}
+
+export interface VacationRequest {
+  id: string;
+  userId: string;
+  employeeName: string;
+  startDate: IsoDate;
+  endDate: IsoDate;
+  workingDays: number;
+  reason: string | null;
+  status: RequestStatus;
+  decisionComment: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface VacationInput {
+  startDate: IsoDate;
+  endDate: IsoDate;
+  reason: string | null;
+}
+
+export interface Balance {
+  year: number;
+  annualAllowance: number;
+  used: number;
+  pending: number;
+  remaining: number;
+}
+
+export interface PlannedBalance extends Balance {
+  requestedDays: number;
+  exceedsAllowance: boolean;
+}
+
+export interface CalendarVacation {
+  id: string;
+  userId: string;
+  employeeName: string;
+  startDate: IsoDate;
+  endDate: IsoDate;
+  workingDays: number;
+  status: "PENDING" | "APPROVED";
+}
+
+export interface TeamCalendar {
+  today: IsoDate;
+  /** JavaScript weekday numbers: 0 is Sunday. */
+  weekendDays: number[];
+  holidays: { date: IsoDate; label: string }[];
+  vacations: CalendarVacation[];
+}
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
