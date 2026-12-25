@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { HttpError } from "./errors";
 
 /**
  * Vacation dates travel as "YYYY-MM-DD" strings from the database to the screen. They have no time
@@ -21,6 +22,15 @@ export function addDays(date: IsoDate, days: number): IsoDate {
 
 /** 0 is Sunday, 6 is Saturday. */
 export const weekday = (date: IsoDate): number => toUtc(date).getUTCDay();
+
+const MAX_RANGE_DAYS = 366;
+
+/** Counting working days walks the range day by day, so a client must not send a thousand years. */
+export function assertRange(from: IsoDate, to: IsoDate): void {
+  if (to < from || to > addDays(from, MAX_RANGE_DAYS)) {
+    throw new HttpError(400, "INVALID_RANGE", "The date range must run forward and last one year at most.");
+  }
+}
 
 export const laterOf = (a: IsoDate, b: IsoDate): IsoDate => (a > b ? a : b);
 export const earlierOf = (a: IsoDate, b: IsoDate): IsoDate => (a < b ? a : b);
