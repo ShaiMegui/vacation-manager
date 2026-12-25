@@ -1,0 +1,29 @@
+{
+  "name": "vacation-manager-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vacation management API on the Common Event Framework",
+  "type": "commonjs",
+  "scripts": {
+    "codegen": "node ./node_modules/commoneventframework/dist/script/generateHandlerRegistry.js",
+    "dev": "npm run codegen && node --watch --env-file=.env -r ts-node/register src/index.ts --local 8888",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "commoneventframework": "1.0.21",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "typeorm": "^1.1.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.166",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^22.20.8",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
