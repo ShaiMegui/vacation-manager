@@ -16,7 +16,7 @@ import {
   RangeCalendarNextButton,
   RangeCalendarPrevButton,
 } from "@/components/ui/range-calendar";
-import { formatRange } from "@/lib/dates";
+import { formatMonth, formatRange } from "@/lib/dates";
 
 const props = defineProps<{
   calendar: TeamCalendar;
@@ -48,8 +48,6 @@ const isTaken = (day: DateValue) =>
 
 const holidaysIn = (month: DateValue) =>
   props.calendar.holidays.filter(({ date }) => date.startsWith(month.toString().slice(0, 7)));
-
-const monthTitle = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 </script>
 
 <template>
@@ -67,7 +65,6 @@ const monthTitle = new Intl.DateTimeFormat("en-GB", { month: "long", year: "nume
       calendar-label="Vacation dates"
       prevent-deselect
       allow-non-contiguous-ranges
-      disable-days-outside-current-view
       class="relative"
     >
       <RangeCalendarPrevButton class="absolute top-0 left-0 size-10 opacity-100 md:size-9" aria-label="Previous month" />
@@ -76,7 +73,7 @@ const monthTitle = new Intl.DateTimeFormat("en-GB", { month: "long", year: "nume
       <div class="grid gap-8 lg:grid-cols-2">
         <div v-for="month in grid" :key="month.value.toString()">
           <p class="flex h-10 items-center justify-center font-medium md:h-9">
-            {{ monthTitle.format(month.value.toDate("UTC")) }}
+            {{ formatMonth(month.value.toString()) }}
           </p>
           <RangeCalendarGrid class="mt-3 w-full border-collapse">
             <RangeCalendarGridHead>
@@ -124,7 +121,7 @@ const monthTitle = new Intl.DateTimeFormat("en-GB", { month: "long", year: "nume
       </div>
 
       <ul class="mt-5 grid gap-1 border-t pt-4 text-sm text-muted-foreground">
-        <li>Click the first day, then the last one. For a single day, click it twice.</li>
+        <li>Choose the first day, then the last one. For a single day, choose it twice.</li>
         <template v-for="month in grid" :key="month.value.toString()">
           <li v-for="holiday in holidaysIn(month.value)" :key="holiday.date">
             {{ formatRange(holiday.date, holiday.date) }} is a public holiday: {{ holiday.label }}

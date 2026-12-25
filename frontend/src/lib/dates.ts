@@ -17,6 +17,7 @@ const longDate = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
   timeZone: "UTC",
 });
+const monthTitle = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const moment = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
 /** "Monday 4 January 2027" */
@@ -25,6 +26,9 @@ export const formatDate = (date: IsoDate): string => longDate.format(toUtc(date)
 /** "4–8 Jan 2027", or "4 Jan 2027" for a single day */
 export const formatRange = (start: IsoDate, end: IsoDate): string =>
   shortDate.formatRange(toUtc(start), toUtc(end));
+
+/** "January 2027", from any day of that month */
+export const formatMonth = (date: IsoDate): string => monthTitle.format(toUtc(date));
 
 /** A moment sent by the API, in the reader's own time zone. */
 export const formatMoment = (timestamp: string): string => moment.format(new Date(timestamp));
