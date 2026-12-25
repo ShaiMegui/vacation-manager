@@ -83,6 +83,13 @@ describe("balance", () => {
     expect(nextYear.body).toMatchObject({ year: 2028, used: 5 });
   });
 
+  it("answers for another year on demand", async () => {
+    await submit(noa, "2028-03-05", "2028-03-06");
+    expect((await balance()).body).toMatchObject({ year: 2027, pending: 0 });
+    expect((await balance({ year: "2028" })).body).toMatchObject({ year: 2028, pending: 2, remaining: 10 });
+    expect((await balance({ year: "soon" })).status).toBe(400);
+  });
+
   it("refuses an incomplete, reversed or endless range", async () => {
     expect((await balance({ startDate: "2027-05-02" })).status).toBe(400);
     expect((await balance({ startDate: "2027-05-02", endDate: "2027-05-01" })).status).toBe(400);
