@@ -9,6 +9,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useAction } from "@/composables/useAction";
 import { formatDays, formatRange } from "@/lib/dates";
+import CoverageNotice from "./CoverageNotice.vue";
+import StatusBadge from "./StatusBadge.vue";
 
 /** The request under review. The dialog is open as long as there is one. */
 const request = defineModel<VacationRequest>("request");
@@ -61,13 +63,16 @@ function reject({ id, employeeName }: VacationRequest) {
 
 <template>
   <Dialog v-model:open="isOpen">
-    <DialogContent v-if="request" class="sm:max-w-lg">
+    <DialogContent v-if="request" class="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>{{ isRejecting ? "Reject" : "Review" }} {{ request.employeeName }}'s request</DialogTitle>
-        <DialogDescription>
+        <DialogDescription class="flex flex-wrap items-center gap-x-3 gap-y-2">
           {{ formatRange(request.startDate, request.endDate) }}, {{ formatDays(request.workingDays) }}
+          <StatusBadge :status="request.status" />
         </DialogDescription>
       </DialogHeader>
+
+      <CoverageNotice :request="request" />
 
       <form v-if="isRejecting" id="reject-form" class="grid gap-2" @submit.prevent="reject(request)">
         <Label for="comment">Why are you rejecting it?</Label>
