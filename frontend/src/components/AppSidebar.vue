@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarCheck, ChevronsUpDown, Inbox, LogOut, Palmtree } from "@lucide/vue";
+import { CalendarCheck, CalendarDays, ChevronsUpDown, Inbox, LogOut, Palmtree } from "@lucide/vue";
 import { computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -31,6 +31,7 @@ const fullName = computed(() => (user.value ? `${user.value.firstName} ${user.va
 const links = computed(() => [
   ...(store.getters.isValidator ? [{ name: "all-requests", label: "All requests", icon: Inbox }] : []),
   { name: "my-vacations", label: "My vacations", icon: Palmtree },
+  { name: "calendar", label: "Team calendar", icon: CalendarDays },
 ]);
 
 // On a phone the menu covers the page: close it once a page is chosen.

@@ -39,4 +39,7 @@ export function addDays(date: IsoDate, days: number): IsoDate {
   return result.toISOString().slice(0, 10);
 }
 
+/** JavaScript weekday number: 0 is Sunday. */
+export const weekdayOf = (date: IsoDate): number => toUtc(date).getUTCDay();
+
 export const formatDays = (count: number): string => `${count} working ${count === 1 ? "day" : "days"}`;

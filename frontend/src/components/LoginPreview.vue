@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { CALENDAR_CLASSES } from "@/lib/statuses";
+
 /** Decorative: a small team calendar, in the colours used inside the app. */
 const weeks = [
   { days: ["3", "4", "5", "6", "7", "8", "9"], bars: [{ name: "Maya", from: 1, span: 3, approved: true }] },
@@ -31,11 +33,7 @@ const weeks = [
           v-for="bar in week.bars"
           :key="bar.name"
           class="mx-0.5 truncate rounded-md border px-2 py-0.5 text-xs font-medium"
-          :class="
-            bar.approved
-              ? 'border-transparent bg-approved-soft text-approved'
-              : 'border-dashed border-pending/50 bg-pending-soft text-pending'
-          "
+          :class="CALENDAR_CLASSES[bar.approved ? 'APPROVED' : 'PENDING']"
           :style="{ gridColumn: `${bar.from} / span ${bar.span}` }"
         >
           {{ bar.name }}

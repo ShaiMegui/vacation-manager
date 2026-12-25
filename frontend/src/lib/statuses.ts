@@ -17,4 +17,10 @@ export const STATUSES: Record<RequestStatus, StatusStyle> = {
   CANCELLED: { label: "Cancelled", icon: Ban, classes: "bg-cancelled-soft text-cancelled" },
 };
 
+/** A vacation on the calendar. Pending ones are dashed: they may still change. */
+export const CALENDAR_CLASSES = {
+  PENDING: "border-dashed border-pending/50 bg-pending-soft text-pending",
+  APPROVED: "border-transparent bg-approved-soft text-approved",
+};
+
 export const STATUS_KEYS = Object.keys(STATUSES) as RequestStatus[];
