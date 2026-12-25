@@ -24,16 +24,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAsync } from "@/composables/useAsync";
+import { useCanReview } from "@/composables/useCanReview";
 import { formatDays, formatRange } from "@/lib/dates";
 import { STATUS_KEYS } from "@/lib/statuses";
-import { useStore } from "@/store";
 
 const PAGE_SIZE = 8;
 const EVERYONE = "everyone";
 
 const route = useRoute();
 const router = useRouter();
-const store = useStore();
 
 // The filters live in the address, so Back, refresh and a shared link all keep them.
 const filters = computed(() => ({
@@ -64,7 +63,7 @@ watch(filters, (next, previous) => {
 const firstShown = computed(() => (data.value ? (data.value.page - 1) * PAGE_SIZE + 1 : 0));
 const lastShown = computed(() => (data.value ? firstShown.value + data.value.items.length - 1 : 0));
 
-const canReview = (request: VacationRequest) => request.status === "PENDING" && request.userId !== store.state.user?.id;
+const canReview = useCanReview();
 const reviewed = ref<VacationRequest>();
 </script>
 

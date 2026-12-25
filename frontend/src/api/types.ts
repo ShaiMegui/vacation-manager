@@ -64,6 +64,16 @@ export interface TeamCalendar {
   vacations: CalendarVacation[];
 }
 
+export interface HistoryEntry {
+  id: string;
+  /** Null for the first entry, when the request was made. */
+  fromStatus: RequestStatus | null;
+  toStatus: RequestStatus;
+  actorName: string;
+  comment: string | null;
+  createdAt: string;
+}
+
 export interface Page<T> {
   items: T[];
   total: number;

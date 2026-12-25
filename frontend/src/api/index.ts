@@ -1,6 +1,7 @@
 import { http } from "./http";
 import type {
   Balance,
+  HistoryEntry,
   IsoDate,
   Page,
   PlannedBalance,
@@ -58,3 +59,6 @@ export const getUsers = async () => (await http.get<{ items: { id: string; name:
 
 export const getCalendar = async (from: IsoDate, to: IsoDate) =>
   (await http.get<TeamCalendar>("/calendar", { params: { from, to } })).data;
+
+export const getHistory = async (requestId: string) =>
+  (await http.get<{ items: HistoryEntry[] }>(`/vacation-requests/${requestId}/history`)).data.items;

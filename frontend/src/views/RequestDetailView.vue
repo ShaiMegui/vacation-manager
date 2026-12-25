@@ -7,11 +7,13 @@ import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import LoadError from "@/components/LoadError.vue";
 import ReviewDialog from "@/components/ReviewDialog.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
+import StatusHistory from "@/components/StatusHistory.vue";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAction } from "@/composables/useAction";
 import { useAsync } from "@/composables/useAsync";
-import { formatDate, formatDays, formatMoment, formatRange } from "@/lib/dates";
+import { useCanReview } from "@/composables/useCanReview";
+import { formatDate, formatDays, formatRange } from "@/lib/dates";
 import { useStore } from "@/store";
 
 const props = defineProps<{ id: string }>();
@@ -21,7 +23,7 @@ const { data: request, error, isLoading, reload } = useAsync(() => getRequest(pr
 
 const isOwn = computed(() => request.value?.userId === store.state.user?.id);
 const isPending = computed(() => request.value?.status === "PENDING");
-const canReview = computed(() => isPending.value && !isOwn.value && store.getters.isValidator);
+const canReview = useCanReview();
 const backTo = computed(() =>
   isOwn.value || !store.getters.isValidator
     ? { to: { name: "my-vacations" }, label: "My vacations" }
@@ -77,7 +79,7 @@ const reviewed = ref<VacationRequest>();
           <RouterLink :to="{ name: 'edit-request', params: { id } }"><Pencil aria-hidden="true" /> Edit</RouterLink>
         </Button>
       </div>
-      <Button v-else-if="canReview" @click="reviewed = request">Review request</Button>
+      <Button v-else-if="canReview(request)" @click="reviewed = request">Review request</Button>
     </header>
 
     <dl class="grid gap-x-8 gap-y-6 rounded-xl border p-5 sm:grid-cols-2 md:p-6">
@@ -101,18 +103,10 @@ const reviewed = ref<VacationRequest>();
         <dt class="text-sm text-muted-foreground">Reason</dt>
         <dd class="mt-1 max-w-prose whitespace-pre-line">{{ request.reason ?? "No reason given" }}</dd>
       </div>
-      <div class="sm:col-span-2">
-        <dt class="text-sm text-muted-foreground">Requested</dt>
-        <dd class="mt-1">{{ formatMoment(request.createdAt) }}</dd>
-      </div>
-      <div v-if="request.decidedBy && request.decidedAt" class="border-t pt-6 sm:col-span-2">
-        <dt class="text-sm text-muted-foreground">
-          {{ request.status === "APPROVED" ? "Approved" : "Rejected" }} by {{ request.decidedBy }},
-          {{ formatMoment(request.decidedAt) }}
-        </dt>
-        <dd class="mt-1 max-w-prose whitespace-pre-line">{{ request.decisionComment ?? "No comment" }}</dd>
-      </div>
     </dl>
+
+    <!-- The key loads the history again once the status has changed. -->
+    <StatusHistory :key="request.status" :request-id="id" class="mt-8" />
   </template>
 
   <ReviewDialog v-model:request="reviewed" @decided="reload" />
