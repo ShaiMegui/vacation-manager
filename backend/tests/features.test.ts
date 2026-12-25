@@ -159,6 +159,17 @@ describe("team coverage", () => {
       { employeeName: "Daniel Cohen", sharedWorkingDays: 2, status: "PENDING" },
     ]);
   });
+
+  it("leaves out someone who only shares days off", async () => {
+    const daniel = await createUser({ firstName: "Daniel", lastName: "Cohen" });
+    // Passover, then the weekend, then Sunday the 25th
+    await submit(daniel, "2027-04-22", "2027-04-25");
+    const { body } = await call("GET", "/calendar/coverage", {
+      as: validator,
+      query: { from: "2027-04-18", to: "2027-04-24" },
+    });
+    expect(body).toEqual({ peopleAway: 0, vacations: [] });
+  });
 });
 
 describe("status history", () => {

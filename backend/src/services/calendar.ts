@@ -47,17 +47,20 @@ export async function getCalendar(from: IsoDate, to: IsoDate) {
 
 /** Who is already away in the window, and for how many working days of it. */
 export async function getCoverage(from: IsoDate, to: IsoDate, excludedUserId?: string) {
-  const vacations = await findVacations(from, to, excludedUserId);
   const holidays = await loadHolidayDates();
+  const sharedWorkingDays = ({ startDate, endDate }: VacationRequest): number =>
+    countWorkingDays(laterOf(startDate, from), earlierOf(endDate, to), holidays);
+  // Sharing only a weekend or a public holiday leaves nobody missing at work.
+  const vacations = (await findVacations(from, to, excludedUserId)).filter(sharedWorkingDays);
   return {
     peopleAway: new Set(vacations.map((vacation) => vacation.userId)).size,
-    vacations: vacations.map(({ id, user, startDate, endDate, status }) => ({
-      id,
-      employeeName: fullName(user),
-      startDate,
-      endDate,
-      status,
-      sharedWorkingDays: countWorkingDays(laterOf(startDate, from), earlierOf(endDate, to), holidays),
+    vacations: vacations.map((vacation) => ({
+      id: vacation.id,
+      employeeName: fullName(vacation.user),
+      startDate: vacation.startDate,
+      endDate: vacation.endDate,
+      status: vacation.status,
+      sharedWorkingDays: sharedWorkingDays(vacation),
     })),
   };
 }
