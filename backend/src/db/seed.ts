@@ -91,7 +91,9 @@ const HOUR = 60 * 60 * 1000;
 const daysAgo = (days: number): Date => new Date(Date.now() - days * 24 * HOUR);
 
 async function seed(): Promise<void> {
-  if (config.isProduction) throw new Error("The seed erases every table: refusing to run in production.");
+  if (!config.isDevelopment || !config.isLocalDatabase) {
+    throw new Error("The seed erases every table: it only runs with NODE_ENV=development, on a local database.");
+  }
 
   const db = await connectDatabase();
   const passwordHash = await hash(DEMO_PASSWORD, 10);

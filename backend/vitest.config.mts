@@ -8,7 +8,7 @@ export default defineConfig({
     fileParallelism: false,
     env: {
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://localhost:5432/vacation_manager_test",
-      JWT_SECRET: "test-only-secret",
+      JWT_SECRET: "test-only-secret-with-enough-characters",
       TIMEZONE: "Asia/Jerusalem",
       WEEKEND_DAYS: "5,6",
     },

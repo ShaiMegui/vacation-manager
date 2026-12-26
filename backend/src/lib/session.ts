@@ -15,7 +15,7 @@ export interface Session {
 
 // HttpOnly keeps the token out of reach of any script, so an injected one cannot steal it.
 const cookie = (value: string, maxAge: number): string =>
-  `${COOKIE_NAME}=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${config.isProduction ? "; Secure" : ""}`;
+  `${COOKIE_NAME}=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${config.isDevelopment ? "" : "; Secure"}`;
 
 export const createSessionCookie = ({ userId, role }: Session): string =>
   cookie(
