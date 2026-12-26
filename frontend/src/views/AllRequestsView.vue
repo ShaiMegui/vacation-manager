@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { SearchX } from "@lucide/vue";
-import { computed, ref, watch } from "vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getAllRequests, getUsers } from "@/api";
 import type { RequestStatus, VacationRequest } from "@/api/types";
 import LoadError from "@/components/LoadError.vue";
-import PageHeader from "@/components/PageHeader.vue";
 import PersonAvatar from "@/components/PersonAvatar.vue";
 import ReviewDialog from "@/components/ReviewDialog.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import StatusFilter from "@/components/StatusFilter.vue";
+import TeamOverview from "@/components/TeamOverview.vue";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import {
@@ -65,15 +65,21 @@ const lastShown = computed(() => (data.value ? firstShown.value + data.value.ite
 
 const canReview = useCanReview();
 const reviewed = ref<VacationRequest>();
+
+const overview = useTemplateRef("overview");
+function reloadAll() {
+  void reload();
+  void overview.value?.reload();
+}
 </script>
 
 <template>
-  <PageHeader title="All requests" description="Pending requests come first." />
+  <TeamOverview ref="overview" @show-pending="setFilters({ status: 'PENDING', userId: undefined })" />
 
   <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <StatusFilter v-model="status" class="max-w-[calc(100%+2rem)]" />
+    <StatusFilter v-model="status" />
     <Select v-model="person">
-      <SelectTrigger aria-label="Filter by person" class="w-full sm:w-52"><SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label="Filter by person" class="h-10! w-full border-transparent bg-card shadow-panel sm:w-52"><SelectValue /></SelectTrigger>
       <SelectContent>
         <SelectItem :value="EVERYONE">Everyone</SelectItem>
         <SelectItem v-for="user in users" :key="user.id" :value="user.id">{{ user.name }}</SelectItem>
@@ -82,12 +88,12 @@ const reviewed = ref<VacationRequest>();
   </div>
 
   <div v-if="isLoading && !data" role="status" aria-label="Loading requests" class="grid gap-3">
-    <Skeleton v-for="row in PAGE_SIZE" :key="row" class="h-14" />
+    <Skeleton v-for="row in PAGE_SIZE" :key="row" class="h-14 rounded-xl" />
   </div>
 
-  <LoadError v-else-if="error" title="The requests could not be loaded" :message="error" @retry="reload" />
+  <LoadError v-else-if="error" title="The requests could not be loaded" :message="error" @retry="reloadAll" />
 
-  <Empty v-else-if="data?.items.length === 0" class="border py-16">
+  <Empty v-else-if="data?.items.length === 0" class="panel py-16">
     <EmptyHeader>
       <EmptyMedia variant="icon"><SearchX aria-hidden="true" /></EmptyMedia>
       <EmptyTitle>{{ isFiltered ? "No request matches" : "No request yet" }}</EmptyTitle>
@@ -101,7 +107,7 @@ const reviewed = ref<VacationRequest>();
   </Empty>
 
   <div v-else-if="data" :aria-busy="isLoading" class="transition-opacity" :class="{ 'opacity-60': isLoading }">
-    <div class="overflow-hidden rounded-xl border max-md:hidden">
+    <div class="panel overflow-hidden max-md:hidden">
       <Table>
         <TableHeader>
           <TableRow class="bg-muted/50 hover:bg-muted/50">
@@ -113,7 +119,7 @@ const reviewed = ref<VacationRequest>();
           </TableRow>
         </TableHeader>
         <TableBody>
-          <TableRow v-for="request in data.items" :key="request.id" class="h-15">
+          <TableRow v-for="request in data.items" :key="request.id" class="h-16 hover:bg-accent/50">
             <TableCell class="pl-5">
               <span class="flex items-center gap-3 font-medium">
                 <PersonAvatar :name="request.employeeName" /> {{ request.employeeName }}
@@ -138,7 +144,7 @@ const reviewed = ref<VacationRequest>();
     </div>
 
     <ul class="grid gap-3 md:hidden">
-      <li v-for="request in data.items" :key="request.id" class="grid gap-3 rounded-xl border p-4">
+      <li v-for="request in data.items" :key="request.id" class="panel grid gap-3 p-4">
         <div class="flex items-center justify-between gap-3">
           <span class="flex min-w-0 items-center gap-3 font-medium">
             <PersonAvatar :name="request.employeeName" /> <span class="truncate">{{ request.employeeName }}</span>
@@ -183,5 +189,5 @@ const reviewed = ref<VacationRequest>();
     </div>
   </div>
 
-  <ReviewDialog v-model:request="reviewed" @changed="reload" />
+  <ReviewDialog v-model:request="reviewed" @changed="reloadAll" />
 </template>
