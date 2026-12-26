@@ -47,6 +47,17 @@ export interface PlannedBalance extends Balance {
   exceedsAllowance: boolean;
 }
 
+/** A few days to request next to public holidays, and the whole time off they give. */
+export interface BestDates {
+  startDate: IsoDate;
+  endDate: IsoDate;
+  workingDays: number;
+  offFrom: IsoDate;
+  offTo: IsoDate;
+  daysOff: number;
+  holidays: string[];
+}
+
 export interface CalendarVacation {
   /** Null, like userId, for those who cannot open the request: only its owner and the validators can. */
   id: string | null;

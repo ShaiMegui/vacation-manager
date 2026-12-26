@@ -1,6 +1,7 @@
 import { http } from "./http";
 import type {
   Balance,
+  BestDates,
   Coverage,
   HistoryEntry,
   IsoDate,
@@ -27,6 +28,8 @@ export const getBalance = async (year?: number) => (await http.get<Balance>("/me
 /** The balance, plus what requesting these dates would cost. */
 export const getPlannedBalance = async (startDate: IsoDate, endDate: IsoDate, editedRequestId?: string) =>
   (await http.get<PlannedBalance>("/me/balance", { params: { startDate, endDate, editedRequestId } })).data;
+
+export const getBestDates = async () => (await http.get<{ items: BestDates[] }>("/me/best-dates")).data.items;
 
 export const getMyRequests = async () =>
   (await http.get<{ items: VacationRequest[] }>("/vacation-requests/mine")).data.items;

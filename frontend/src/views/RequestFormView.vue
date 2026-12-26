@@ -6,6 +6,7 @@ import { toast } from "vue-sonner";
 import { createRequest, getCalendar, getPlannedBalance, getRequest, updateRequest } from "@/api";
 import { errorMessage } from "@/api/http";
 import type { IsoDate, PlannedBalance } from "@/api/types";
+import BestDates from "@/components/BestDates.vue";
 import DateRangePicker from "@/components/DateRangePicker.vue";
 import LoadError from "@/components/LoadError.vue";
 import PageHeader from "@/components/PageHeader.vue";
@@ -102,6 +103,7 @@ async function save() {
     :title="id ? 'Edit request' : 'Request vacation'"
     description="Weekends and public holidays are not taken from your balance."
   />
+  <BestDates v-if="!id" v-model:start-date="startDate" v-model:end-date="endDate" class="mb-8" />
 
   <div v-if="isLoading" role="status" aria-label="Loading the calendar" class="grid gap-6 xl:grid-cols-[1fr_23rem]">
     <Skeleton class="h-105 rounded-2xl" />
@@ -134,43 +136,43 @@ async function save() {
         </p>
       </div>
       <div class="grid gap-5 p-5 md:p-6">
-      <Alert v-if="isOverlapping" variant="destructive" role="alert">
-        <CircleAlert aria-hidden="true" />
-        <AlertDescription>You already have a request on some of these days. Choose other dates.</AlertDescription>
-      </Alert>
-      <Alert v-else-if="isAllDaysOff">
-        <CircleAlert aria-hidden="true" />
-        <AlertDescription>These dates are already days off, there is nothing to request.</AlertDescription>
-      </Alert>
-      <Alert v-else-if="planned?.exceedsAllowance" class="border-pending/30 bg-pending-soft text-pending">
-        <TriangleAlert aria-hidden="true" />
-        <AlertDescription class="text-pending">
-          This goes over your yearly allowance, counting your pending requests. You can still send it.
-        </AlertDescription>
-      </Alert>
+        <Alert v-if="isOverlapping" variant="destructive" role="alert">
+          <CircleAlert aria-hidden="true" />
+          <AlertDescription>You already have a request on some of these days. Choose other dates.</AlertDescription>
+        </Alert>
+        <Alert v-else-if="isAllDaysOff">
+          <CircleAlert aria-hidden="true" />
+          <AlertDescription>These dates are already days off, there is nothing to request.</AlertDescription>
+        </Alert>
+        <Alert v-else-if="planned?.exceedsAllowance" class="border-pending/30 bg-pending-soft text-pending">
+          <TriangleAlert aria-hidden="true" />
+          <AlertDescription class="text-pending">
+            This goes over your yearly allowance, counting your pending requests. You can still send it.
+          </AlertDescription>
+        </Alert>
 
-      <div class="grid gap-2">
-        <Label for="reason">Reason <span class="font-normal text-muted-foreground">(optional)</span></Label>
-        <Textarea id="reason" v-model="reason" rows="3" maxlength="1000" aria-describedby="reason-help" />
-        <p id="reason-help" class="text-sm text-muted-foreground">Only you and the validators can read it.</p>
-      </div>
+        <div class="grid gap-2">
+          <Label for="reason">Reason <span class="font-normal text-muted-foreground">(optional)</span></Label>
+          <Textarea id="reason" v-model="reason" rows="3" maxlength="1000" aria-describedby="reason-help" />
+          <p id="reason-help" class="text-sm text-muted-foreground">Only you and the validators can read it.</p>
+        </div>
 
-      <Alert v-if="saveError" variant="destructive" role="alert">
-        <CircleAlert aria-hidden="true" />
-        <AlertDescription>{{ saveError }}</AlertDescription>
-      </Alert>
+        <Alert v-if="saveError" variant="destructive" role="alert">
+          <CircleAlert aria-hidden="true" />
+          <AlertDescription>{{ saveError }}</AlertDescription>
+        </Alert>
 
-      <div class="grid gap-2">
-        <Button type="submit" size="lg" :disabled="isSaving || isAllDaysOff || isOverlapping">
-          <Spinner v-if="isSaving" />
-          {{ id ? "Save changes" : "Request vacation" }}
-        </Button>
-        <Button variant="ghost" as-child>
-          <RouterLink :to="id ? { name: 'request', params: { id } } : { name: 'my-vacations' }">
-            {{ id ? "Discard changes" : "Back to my vacations" }}
-          </RouterLink>
-        </Button>
-      </div>
+        <div class="grid gap-2">
+          <Button type="submit" size="lg" :disabled="isSaving || isAllDaysOff || isOverlapping">
+            <Spinner v-if="isSaving" />
+            {{ id ? "Save changes" : "Request vacation" }}
+          </Button>
+          <Button variant="ghost" as-child>
+            <RouterLink :to="id ? { name: 'request', params: { id } } : { name: 'my-vacations' }">
+              {{ id ? "Discard changes" : "Back to my vacations" }}
+            </RouterLink>
+          </Button>
+        </div>
       </div>
     </div>
   </form>
