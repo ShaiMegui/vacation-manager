@@ -13,7 +13,7 @@ const { data: entries, error, isLoading, reload } = useAsync(() => getHistory(pr
 
 <template>
   <section aria-labelledby="history-title">
-    <h2 id="history-title" class="font-semibold">History</h2>
+    <h2 id="history-title" class="text-lg font-bold">History</h2>
 
     <div v-if="isLoading" role="status" aria-label="Loading the history" class="mt-4 grid gap-4">
       <Skeleton v-for="row in 2" :key="row" class="h-10 w-72 max-w-full" />

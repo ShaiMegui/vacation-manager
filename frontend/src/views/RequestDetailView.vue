@@ -5,9 +5,11 @@ import { cancelRequest, getRequest } from "@/api";
 import type { VacationRequest } from "@/api/types";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import LoadError from "@/components/LoadError.vue";
+import PersonAvatar from "@/components/PersonAvatar.vue";
 import ReviewDialog from "@/components/ReviewDialog.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import StatusHistory from "@/components/StatusHistory.vue";
+import TripArt from "@/components/TripArt.vue";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAction } from "@/composables/useAction";
@@ -42,10 +44,12 @@ const reviewed = ref<VacationRequest>();
 </script>
 
 <template>
-  <div v-if="isLoading && !request" role="status" aria-label="Loading the request" class="grid gap-4">
+  <div v-if="isLoading && !request" role="status" aria-label="Loading the request" class="grid gap-5">
     <Skeleton class="h-5 w-32" />
-    <Skeleton class="h-9 w-72 max-w-full" />
-    <Skeleton class="mt-4 h-72 rounded-xl" />
+    <div class="grid gap-6 lg:grid-cols-[1fr_21rem]">
+      <Skeleton class="h-120 rounded-3xl" />
+      <Skeleton class="h-60 rounded-2xl" />
+    </div>
   </div>
 
   <LoadError v-else-if="error" title="This request could not be loaded" :message="error" @retry="reload" />
@@ -53,60 +57,81 @@ const reviewed = ref<VacationRequest>();
   <template v-else-if="request">
     <RouterLink
       :to="backTo.to"
-      class="-ml-1 inline-flex items-center gap-1.5 rounded-md p-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      class="-ml-1 inline-flex items-center gap-1.5 rounded-md p-1 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <ArrowLeft class="size-4" aria-hidden="true" /> {{ backTo.label }}
     </RouterLink>
 
-    <header class="mt-3 mb-6 flex flex-wrap items-center justify-between gap-4 md:mb-8">
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 class="text-2xl font-semibold tracking-tight">{{ formatRange(request.startDate, request.endDate) }}</h1>
-        <StatusBadge :status="request.status" />
-      </div>
-      <div v-if="isPending && isOwn" class="flex gap-2 max-sm:w-full max-sm:*:flex-1">
-        <ConfirmDialog
-          v-model:open="isCancelOpen"
-          title="Cancel this request?"
-          description="The dates become free again. You cannot undo this, but you can send a new request."
-          confirm-label="Cancel request"
-          dismiss-label="Keep it"
-          :is-busy="isRunning"
-          @confirm="cancel"
+    <div class="mt-4 grid items-start gap-6 lg:grid-cols-[1fr_21rem]">
+      <article class="overflow-hidden rounded-3xl bg-card shadow-lifted">
+        <TripArt
+          :start-date="request.startDate"
+          :end-date="request.endDate"
+          :working-days="request.workingDays"
+          class="md:px-9 md:pt-8 md:[--sea:3.5rem]"
         >
-          <Button variant="outline">Cancel request</Button>
-        </ConfirmDialog>
-        <Button as-child>
-          <RouterLink :to="{ name: 'edit-request', params: { id } }"><Pencil aria-hidden="true" /> Edit</RouterLink>
-        </Button>
-      </div>
-      <Button v-else-if="canReview(request)" @click="reviewed = request">Review request</Button>
-    </header>
+          <div class="flex items-center justify-between gap-4">
+            <h1 class="text-lg font-bold">
+              Vacation request
+              <span class="sr-only">, {{ formatRange(request.startDate, request.endDate) }}</span>
+            </h1>
+            <StatusBadge :status="request.status" />
+          </div>
+        </TripArt>
 
-    <dl class="grid gap-x-8 gap-y-6 rounded-xl border p-5 sm:grid-cols-2 md:p-6">
-      <div>
-        <dt class="text-sm text-muted-foreground">Employee</dt>
-        <dd class="mt-1 font-medium">{{ request.employeeName }}</dd>
-      </div>
-      <div>
-        <dt class="text-sm text-muted-foreground">Duration</dt>
-        <dd class="mt-1 font-medium">{{ formatDays(request.workingDays) }}</dd>
-      </div>
-      <div>
-        <dt class="text-sm text-muted-foreground">First day</dt>
-        <dd class="mt-1 font-medium">{{ formatDate(request.startDate) }}</dd>
-      </div>
-      <div>
-        <dt class="text-sm text-muted-foreground">Last day</dt>
-        <dd class="mt-1 font-medium">{{ formatDate(request.endDate) }}</dd>
-      </div>
-      <div class="sm:col-span-2">
-        <dt class="text-sm text-muted-foreground">Reason</dt>
-        <dd class="mt-1 max-w-prose whitespace-pre-line">{{ request.reason ?? "No reason given" }}</dd>
-      </div>
-    </dl>
+        <dl class="grid gap-x-8 gap-y-6 p-5 sm:grid-cols-2 md:px-9 md:py-8">
+          <div>
+            <dt class="text-sm text-muted-foreground">Employee</dt>
+            <dd class="mt-1.5 flex items-center gap-2.5 font-medium">
+              <PersonAvatar :name="request.employeeName" /> {{ request.employeeName }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-sm text-muted-foreground">Duration</dt>
+            <dd class="mt-1.5 font-medium">{{ formatDays(request.workingDays) }}</dd>
+          </div>
+          <div>
+            <dt class="text-sm text-muted-foreground">First day</dt>
+            <dd class="mt-1 font-medium">{{ formatDate(request.startDate) }}</dd>
+          </div>
+          <div>
+            <dt class="text-sm text-muted-foreground">Last day</dt>
+            <dd class="mt-1 font-medium">{{ formatDate(request.endDate) }}</dd>
+          </div>
+          <div class="sm:col-span-2">
+            <dt class="text-sm text-muted-foreground">Reason</dt>
+            <dd class="mt-1 max-w-prose whitespace-pre-line">{{ request.reason ?? "No reason given" }}</dd>
+          </div>
+        </dl>
 
-    <!-- The key loads the history again once the status has changed. -->
-    <StatusHistory :key="request.status" :request-id="id" class="mt-8" />
+        <!-- The stub: what can be done with the request. -->
+        <div
+          v-if="(isPending && isOwn) || canReview(request)"
+          class="relative flex justify-end gap-2 border-t-2 border-dashed p-5 before:absolute before:-top-3 before:-left-3 before:size-6 before:rounded-full before:bg-background after:absolute after:-top-3 after:-right-3 after:size-6 after:rounded-full after:bg-background max-sm:*:flex-1 md:px-9"
+        >
+          <template v-if="isPending && isOwn">
+            <ConfirmDialog
+              v-model:open="isCancelOpen"
+              title="Cancel this request?"
+              description="The dates become free again. You cannot undo this, but you can send a new request."
+              confirm-label="Cancel request"
+              dismiss-label="Keep it"
+              :is-busy="isRunning"
+              @confirm="cancel"
+            >
+              <Button variant="outline" size="lg">Cancel request</Button>
+            </ConfirmDialog>
+            <Button as-child size="lg">
+              <RouterLink :to="{ name: 'edit-request', params: { id } }"><Pencil aria-hidden="true" /> Edit</RouterLink>
+            </Button>
+          </template>
+          <Button v-else size="lg" @click="reviewed = request">Review request</Button>
+        </div>
+      </article>
+
+      <!-- The key loads the history again once the status has changed. -->
+      <StatusHistory :key="request.status" :request-id="id" class="panel p-5 md:p-6" />
+    </div>
   </template>
 
   <ReviewDialog v-model:request="reviewed" @changed="reload" />
