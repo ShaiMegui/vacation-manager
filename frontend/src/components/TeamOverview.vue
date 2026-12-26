@@ -66,7 +66,7 @@ const groups = computed(() => [
         <div v-else-if="names" class="flex items-center gap-3">
           <span class="font-heading text-4xl leading-none font-bold tabular-nums">{{ names.length }}</span>
           <ul class="flex -space-x-2">
-            <li v-for="name in names.slice(0, MAX_FACES)" :key="name" :title="name">
+            <li v-for="name in names.slice(0, MAX_FACES)" :key="name" :title="name" class="max-md:nth-[n+4]:hidden">
               <PersonAvatar :name="name" class="size-9 ring-2 ring-card" />
               <span class="sr-only">{{ name }}</span>
             </li>
