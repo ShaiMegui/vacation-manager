@@ -1,16 +1,19 @@
-import { EntityManager, In, LessThanOrEqual, MoreThanOrEqual, Not } from "typeorm";
+import { EntityManager, In, LessThanOrEqual, MoreThanOrEqual, Not, Raw } from "typeorm";
 import { dataSource } from "../db/dataSource";
 import { Notification, NotificationType } from "../entities/Notification";
 import { RequestStatusHistory } from "../entities/RequestStatusHistory";
 import { fullName, Role, User } from "../entities/User";
 import { RequestStatus, VacationRequest } from "../entities/VacationRequest";
-import { assertRange, IsoDate, today } from "../lib/dates";
+import { addDays, assertRange, IsoDate, today } from "../lib/dates";
 import { conflict, HttpError } from "../lib/errors";
 import { Session } from "../lib/session";
 import { countWorkingDays, loadHolidayDates } from "./workingDays";
 
 /** Only these two statuses reserve their dates. */
 export const ACTIVE_STATUSES = [RequestStatus.Pending, RequestStatus.Approved];
+
+const MAX_DAYS_AHEAD = 2 * 365;
+const MAX_NEW_REQUESTS_PER_DAY = 30;
 
 interface VacationInput {
   startDate: IsoDate;
@@ -54,6 +57,9 @@ async function assertVacationAllowed(
   if (startDate < today()) {
     throw conflict("START_IN_PAST", "A vacation cannot start in the past.");
   }
+  if (endDate > addDays(today(), MAX_DAYS_AHEAD)) {
+    throw conflict("TOO_FAR_AHEAD", "A vacation cannot end more than two years from now.");
+  }
   assertRange(startDate, endDate);
   if (countWorkingDays(startDate, endDate, await loadHolidayDates()) === 0) {
     throw conflict("NO_WORKING_DAYS", "These dates are already days off, there is nothing to request.");
@@ -67,6 +73,17 @@ async function assertVacationAllowed(
   });
   if (overlapping) {
     throw conflict("OVERLAPPING_REQUEST", "You already have a request that includes some of these dates.");
+  }
+}
+
+/** Cancelling frees the dates, so without this one account could fill the table. */
+async function assertDailyLimit(manager: EntityManager, userId: string): Promise<void> {
+  const createdToday = await manager.countBy(VacationRequest, {
+    userId,
+    createdAt: Raw((column) => `${column} > now() - interval '1 day'`),
+  });
+  if (createdToday >= MAX_NEW_REQUESTS_PER_DAY) {
+    throw new HttpError(429, "TOO_MANY_REQUESTS", "You made too many requests today. Try again tomorrow.");
   }
 }
 
@@ -130,6 +147,7 @@ async function changeStatus(
 export async function createRequest(userId: string, input: VacationInput) {
   const id = await dataSource.transaction(async (manager) => {
     await lockUser(manager, userId);
+    await assertDailyLimit(manager, userId);
     await assertVacationAllowed(manager, userId, input);
     const request = await manager.save(
       manager.create(VacationRequest, { ...input, userId, status: RequestStatus.Pending }),
