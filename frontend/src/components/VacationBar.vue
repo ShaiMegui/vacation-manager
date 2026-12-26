@@ -12,11 +12,11 @@ defineEmits<{ select: [vacation: CalendarVacation] }>();
 <template>
   <button
     type="button"
-    class="my-0.5 flex min-w-0 items-center gap-1.5 border px-2 text-left text-xs font-medium transition-[filter] outline-none hover:brightness-95 focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/60"
+    class="my-0.5 flex min-w-0 items-center gap-1.5 border px-2 text-left text-xs font-medium transition-[translate,box-shadow] duration-200 outline-none hover:z-10 hover:-translate-y-0.5 hover:shadow-lg focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring motion-reduce:transition-none"
     :class="[
       CALENDAR_CLASSES[bar.vacation.status],
-      bar.startsEarlier ? 'border-l-0' : 'ml-1 rounded-l-md',
-      bar.endsLater ? 'border-r-0' : 'mr-1 rounded-r-md',
+      bar.startsEarlier ? 'border-l-0' : 'ml-1 rounded-l-lg',
+      bar.endsLater ? 'border-r-0' : 'mr-1 rounded-r-lg',
     ]"
     :style="{ gridColumn: `${bar.column} / span ${bar.span}`, gridRow: bar.lane + 1 }"
     :aria-label="`${bar.vacation.employeeName}, ${formatRange(bar.vacation.startDate, bar.vacation.endDate)}, ${STATUSES[bar.vacation.status].label}`"
