@@ -18,6 +18,8 @@ const longDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 const monthTitle = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const weekdayLong = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
 const moment = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
@@ -30,6 +32,12 @@ export const formatRange = (start: IsoDate, end: IsoDate): string =>
 
 /** "January 2027", from any day of that month */
 export const formatMonth = (date: IsoDate): string => monthTitle.format(toUtc(date));
+
+/** "4 Jan" */
+export const formatDayMonth = (date: IsoDate): string => dayMonth.format(toUtc(date));
+
+/** "Monday" */
+export const formatWeekdayLong = (date: IsoDate): string => weekdayLong.format(toUtc(date));
 
 /** "Mon" */
 export const formatWeekday = (date: IsoDate): string => weekday.format(toUtc(date));
@@ -46,6 +54,10 @@ export function addDays(date: IsoDate, days: number): IsoDate {
   result.setUTCDate(result.getUTCDate() + days);
   return result.toISOString().slice(0, 10);
 }
+
+/** From one day to another: 1 for the next day. */
+export const daysBetween = (from: IsoDate, to: IsoDate): number =>
+  (toUtc(to).getTime() - toUtc(from).getTime()) / 86_400_000;
 
 /** JavaScript weekday number: 0 is Sunday. */
 export const weekdayOf = (date: IsoDate): number => toUtc(date).getUTCDay();

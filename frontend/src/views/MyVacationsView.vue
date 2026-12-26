@@ -1,18 +1,15 @@
 <script setup lang="ts">
-import { ChevronRight, Palmtree, Plus } from "@lucide/vue";
+import { Palmtree } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { getBalance, getMyRequests } from "@/api";
 import type { RequestStatus } from "@/api/types";
-import BalanceSummary from "@/components/BalanceSummary.vue";
 import LoadError from "@/components/LoadError.vue";
-import PageHeader from "@/components/PageHeader.vue";
-import StatusBadge from "@/components/StatusBadge.vue";
 import StatusFilter from "@/components/StatusFilter.vue";
-import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import TripTicket from "@/components/TripTicket.vue";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import VacationHero from "@/components/VacationHero.vue";
 import { useAsync } from "@/composables/useAsync";
-import { formatDays, formatRange } from "@/lib/dates";
 import { STATUS_KEYS, STATUSES } from "@/lib/statuses";
 
 const { data, error, isLoading, reload } = useAsync(async () => {
@@ -39,64 +36,38 @@ const counts = computed(
 </script>
 
 <template>
-  <PageHeader title="My vacations">
-    <Button as-child>
-      <RouterLink :to="{ name: 'new-request' }"><Plus aria-hidden="true" /> Request vacation</RouterLink>
-    </Button>
-  </PageHeader>
-
-  <div v-if="isLoading" role="status" aria-label="Loading your vacations" class="grid gap-4">
-    <Skeleton class="h-32 rounded-xl" />
-    <Skeleton class="mt-6 h-9 w-80 max-w-full" />
-    <Skeleton v-for="row in 4" :key="row" class="h-16" />
+  <div v-if="isLoading" role="status" aria-label="Loading your vacations" class="grid gap-5">
+    <Skeleton class="h-105 rounded-3xl" />
+    <Skeleton class="mt-4 h-10 w-80 max-w-full rounded-xl" />
+    <div class="grid gap-5 lg:grid-cols-2">
+      <Skeleton v-for="ticket in 4" :key="ticket" class="h-40 rounded-2xl" />
+    </div>
   </div>
 
   <LoadError v-else-if="error" title="Your vacations could not be loaded" :message="error" @retry="reload" />
 
   <template v-else-if="data">
-    <div class="grid gap-4" :class="{ 'lg:grid-cols-2': data.balances.length > 1 }">
-      <BalanceSummary v-for="balance in data.balances" :key="balance.year" :balance="balance" />
-    </div>
+    <VacationHero :balances="data.balances" :requests="data.requests" />
 
-    <Empty v-if="data.requests.length === 0" class="mt-8 border py-16">
+    <Empty v-if="data.requests.length === 0" class="panel mt-8 py-16">
       <EmptyHeader>
         <EmptyMedia variant="icon"><Palmtree aria-hidden="true" /></EmptyMedia>
         <EmptyTitle>No vacation yet</EmptyTitle>
-        <EmptyDescription>Choose your dates and a validator will review them.</EmptyDescription>
+        <EmptyDescription>Your requests will line up here, with their status.</EmptyDescription>
       </EmptyHeader>
-      <EmptyContent>
-        <Button variant="outline" as-child>
-          <RouterLink :to="{ name: 'new-request' }">Request vacation</RouterLink>
-        </Button>
-      </EmptyContent>
     </Empty>
 
-    <section v-else aria-label="My requests" class="mt-8">
-      <StatusFilter v-model="status" :counts="counts" />
+    <section v-else aria-labelledby="my-requests" class="mt-10">
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h2 id="my-requests" class="text-2xl font-bold tracking-tight">My vacations</h2>
+        <StatusFilter v-model="status" :counts="counts" />
+      </div>
 
-      <p v-if="visible.length === 0" class="mt-3 rounded-xl border border-dashed py-12 text-center text-muted-foreground">
+      <p v-if="visible.length === 0" class="panel mt-5 py-14 text-center text-muted-foreground">
         You have no {{ status && STATUSES[status].label.toLowerCase() }} requests.
       </p>
-
-      <ul v-else class="mt-3 divide-y rounded-xl border">
-        <li
-          v-for="request in visible"
-          :key="request.id"
-          class="relative flex items-center gap-4 px-4 py-4 transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/50 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 md:px-5"
-        >
-          <div class="grid min-w-0 flex-1 gap-x-6 gap-y-1 md:grid-cols-[13rem_9rem_1fr] md:items-center">
-            <RouterLink
-              :to="{ name: 'request', params: { id: request.id } }"
-              class="font-medium outline-none after:absolute after:inset-0"
-            >
-              {{ formatRange(request.startDate, request.endDate) }}
-            </RouterLink>
-            <span class="text-sm text-muted-foreground tabular-nums">{{ formatDays(request.workingDays) }}</span>
-            <span class="truncate text-sm text-muted-foreground max-md:hidden">{{ request.reason }}</span>
-          </div>
-          <StatusBadge :status="request.status" />
-          <ChevronRight class="size-4 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden="true" />
-        </li>
+      <ul v-else class="mt-5 grid gap-5 lg:grid-cols-2">
+        <li v-for="request in visible" :key="request.id"><TripTicket :request="request" /></li>
       </ul>
     </section>
   </template>
