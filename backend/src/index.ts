@@ -1,61 +1,52 @@
-import { loadEnv } from "commoneventframework";
-
-const envReady = loadEnv();
-
 import "./generated/HandlerRegistry";
 
 import {
-	APIGatewayProxyStructuredResultV2,
-	Context,
-	buildCommonEvent,
-	getRouteConfig,
-	resolveHandlerRef,
-	Response,
-	setLambdaContext,
-	startDevServer
+  APIGatewayProxyStructuredResultV2,
+  buildCommonEvent,
+  getRouteConfig,
+  resolveHandlerRef,
+  Response,
+  startDevServer,
 } from "commoneventframework";
-import { CommonEvent, LambdaEvent } from "commoneventframework/dist/types/commonEvent";
+import { LambdaEvent } from "commoneventframework/dist/types/commonEvent";
+import { connectDatabase } from "./db/dataSource";
 import { HandlerFn, InputParserFn } from "./handlers/types";
+import { HttpError, toErrorResponse } from "./lib/errors";
+import { isClosedRoute, secureResponse } from "./lib/exposure";
+import { assertAcceptableWrite } from "./lib/request";
 
-export const handler = async (
-	event: LambdaEvent,
-	context: Context
-): Promise<APIGatewayProxyStructuredResultV2> => {
-	await envReady;
-	await setLambdaContext(context);
-	const commonEvent: CommonEvent = await buildCommonEvent(event);
+// CEF's loadEnv and setLambdaContext are left out on purpose: they can print environment variables,
+// secrets included, to the logs. Node reads .env in development, and Lambda sets the variables itself.
 
-	try {
-		const routeConfig = getRouteConfig(commonEvent);
+/** Finds the route in root.yaml, runs its input parser, then its handler. */
+async function respond(event: LambdaEvent): Promise<APIGatewayProxyStructuredResultV2> {
+  const commonEvent = buildCommonEvent(event);
 
-		if (!routeConfig || !routeConfig.handler) {
-			return new Response(404, { error: "Route not found" });
-		}
+  const route = getRouteConfig(commonEvent);
+  if (!route?.handler || isClosedRoute(route.handler)) {
+    throw new HttpError(404, "ROUTE_NOT_FOUND", "This route does not exist.");
+  }
+  assertAcceptableWrite(commonEvent);
 
-		const handlerFn = resolveHandlerRef(routeConfig.handler) as HandlerFn | undefined;
-		const parserFn = routeConfig.inputParser
-			? resolveHandlerRef(routeConfig.inputParser) as InputParserFn | undefined
-			: undefined;
+  const handle = resolveHandlerRef(route.handler) as HandlerFn | undefined;
+  if (!handle) throw new Error(`Handler "${route.handler}" not found. Run npm run codegen.`);
+  const parse = route.inputParser && (resolveHandlerRef(route.inputParser) as InputParserFn | undefined);
+  // A missing parser must stop the request: running the handler anyway would skip authentication.
+  if (route.inputParser && !parse) throw new Error(`Input parser "${route.inputParser}" not found.`);
 
-		if (!handlerFn) {
-			return new Response(500, { error: `Handler "${routeConfig.handler}" not found` });
-		}
+  await connectDatabase();
+  const input = parse ? await parse(commonEvent) : {};
+  const result = await handle(input, commonEvent);
+  return "statusCode" in result ? result : new Response(200, result);
+}
 
-		const input = parserFn ? parserFn(commonEvent) : {};
-		if (input instanceof Response) return input;
-
-		const result = await handlerFn(input, commonEvent);
-
-		if (result && 'statusCode' in result) {
-			return result as APIGatewayProxyStructuredResultV2;
-		}
-		return new Response(200, result as object);
-	} catch (err) {
-		console.error('handler error', err);
-		return new Response(500, err as object);
-	}
-};
+/** Single entry point, for Lambda and for the local server. */
+export const handler = async (event: LambdaEvent): Promise<APIGatewayProxyStructuredResultV2> =>
+  secureResponse(await respond(event).catch(toErrorResponse));
 
 if (process.argv.includes("--local")) {
-	startDevServer(handler);
+  // CEF's local server throws outside of any request on a header it does not support, which would
+  // stop the whole API.
+  process.on("unhandledRejection", (error) => console.error(error));
+  startDevServer(handler);
 }

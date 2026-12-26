@@ -1,29 +1,480 @@
 openapi: 3.0.3
 info:
-  title: My API
+  title: Vacation Management API
   version: 1.0.0
-paths:
-  /hello:
-    get:
-      x-handler: handlers/hello#getHello
-      summary: Returns a welcome message
-      responses:
-        '200':
-          description: Success
+  description: |
+    Every route except `/auth/login` and `/auth/logout` needs the session cookie set by `/auth/login`.
+    Writes must be sent as `application/json`, even without a body.
 
-  /hello/:name:
-    get:
-      x-handler: handlers/hello#getHelloByName
-      x-inputParser: handlers/hello#parseHelloByNameInput
-      summary: Returns a personalized welcome message
-      parameters:
-        - in: path
-          name: name
-          required: true
-          schema:
-            type: string
+    Errors always have the shape `{ "error": { "code", "message" } }`: 400 for invalid input, 401 when
+    signed out, 403 for a missing right, 404 for an unknown resource, 409 for a broken business rule.
+tags:
+  - name: Session
+  - name: My requests
+  - name: Validation
+  - name: Calendar
+  - name: Notifications
+security:
+  - session: []
+
+# Routes match in this order: fixed paths such as /vacation-requests/mine come before /:id.
+paths:
+  /auth/login:
+    post:
+      tags: [Session]
+      summary: Sign in and receive the session cookie
+      security: []
+      x-inputParser: handlers/auth#parseLogin
+      x-handler: handlers/auth#login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, example: noa@example.com }
+                password: { type: string, format: password }
       responses:
         '200':
-          description: Success
-        '400':
-          description: Missing parameter
+          description: Signed in. The token is only in the HttpOnly cookie, never in the body.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429':
+          description: TOO_MANY_ATTEMPTS, after 10 failures for the same email within 15 minutes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/logout:
+    post:
+      tags: [Session]
+      summary: Sign out on every device and clear the session cookie
+      security: []
+      x-handler: handlers/auth#logout
+      responses:
+        '200': { description: Signed out }
+
+  /me:
+    get:
+      tags: [Session]
+      summary: Current user
+      x-inputParser: handlers/users#parseMe
+      x-handler: handlers/users#getMe
+      responses:
+        '200':
+          description: The signed-in user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Error' }
+
+  /me/balance:
+    get:
+      tags: [My requests]
+      summary: My vacation balance for a calendar year
+      description: With startDate and endDate, also tells whether requesting them would exceed the allowance.
+      x-inputParser: handlers/users#parseBalance
+      x-handler: handlers/users#getMyBalance
+      parameters:
+        - in: query
+          name: year
+          description: Defaults to the current year. Ignored when a range is given
+          schema: { type: integer }
+        - { in: query, name: startDate, schema: { type: string, format: date } }
+        - { in: query, name: endDate, schema: { type: string, format: date } }
+        - in: query
+          name: editedRequestId
+          description: Request being edited, left out of the count
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Balance, in working days
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Balance' }
+        '400': { $ref: '#/components/responses/Error' }
+
+  /me/best-dates:
+    get:
+      tags: [My requests]
+      summary: When a few days next to a public holiday give the longest time off
+      description: |
+        At most 3 suggestions for the coming year, best first. Each one fits in my balance, takes 5
+        working days at most, and avoids my other vacations.
+      x-inputParser: handlers/users#parseMe
+      x-handler: handlers/users#getBestDates
+      responses:
+        '200':
+          description: The suggestions, or an empty list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/BestDates' } }
+        '401': { $ref: '#/components/responses/Error' }
+
+  /users:
+    get:
+      tags: [Validation]
+      summary: Everyone, for the validator's user filter (validator only)
+      x-inputParser: handlers/users#parseListUsers
+      x-handler: handlers/users#listUsers
+      responses:
+        '200': { description: Ids and full names }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /vacation-requests:
+    post:
+      tags: [My requests]
+      summary: Submit a vacation request
+      x-inputParser: handlers/vacationRequests#parseCreate
+      x-handler: handlers/vacationRequests#createRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VacationInput' }
+      responses:
+        '201':
+          description: Created, pending
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VacationRequest' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409':
+          description: END_BEFORE_START, START_IN_PAST, TOO_FAR_AHEAD, NO_WORKING_DAYS or OVERLAPPING_REQUEST
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: TOO_MANY_REQUESTS, after 30 new requests in a day
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    get:
+      tags: [Validation]
+      summary: All requests, pending first (validator only)
+      x-inputParser: handlers/vacationRequests#parseListAll
+      x-handler: handlers/vacationRequests#listAll
+      parameters:
+        - { in: query, name: status, schema: { $ref: '#/components/schemas/Status' } }
+        - { in: query, name: userId, schema: { type: string, format: uuid } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: pageSize, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+      responses:
+        '200':
+          description: One page of requests
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/VacationRequest' } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /vacation-requests/mine:
+    get:
+      tags: [My requests]
+      summary: My requests
+      x-inputParser: handlers/vacationRequests#parseListMine
+      x-handler: handlers/vacationRequests#listMine
+      parameters:
+        - { in: query, name: status, schema: { $ref: '#/components/schemas/Status' } }
+      responses:
+        '200':
+          description: My requests, latest dates first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/VacationRequest' } }
+
+  /vacation-requests/:id:
+    get:
+      tags: [My requests]
+      summary: One request (its owner or a validator)
+      x-inputParser: handlers/vacationRequests#parseRequestId
+      x-handler: handlers/vacationRequests#getRequest
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: The request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VacationRequest' }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [My requests]
+      summary: Edit my pending request
+      x-inputParser: handlers/vacationRequests#parseUpdate
+      x-handler: handlers/vacationRequests#updateRequest
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VacationInput' }
+      responses:
+        '200':
+          description: The updated request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VacationRequest' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409':
+          description: NOT_PENDING, or any of the rules checked at creation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /vacation-requests/:id/cancel:
+    post:
+      tags: [My requests]
+      summary: Cancel my pending request
+      x-inputParser: handlers/vacationRequests#parseRequestId
+      x-handler: handlers/vacationRequests#cancelRequest
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200': { description: The cancelled request }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /vacation-requests/:id/history:
+    get:
+      tags: [My requests]
+      summary: Every status change, with its author, time and comment (its owner or a validator)
+      x-inputParser: handlers/vacationRequests#parseRequestId
+      x-handler: handlers/vacationRequests#getHistory
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200': { description: 'Oldest first' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /vacation-requests/:id/approve:
+    post:
+      tags: [Validation]
+      summary: Approve a pending request (validator only)
+      x-inputParser: handlers/vacationRequests#parseDecision
+      x-handler: handlers/vacationRequests#approveRequest
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [updatedAt]
+              properties:
+                updatedAt: { $ref: '#/components/schemas/SeenVersion' }
+                comment: { type: string, nullable: true }
+      responses:
+        '200': { description: The approved request }
+        '403': { $ref: '#/components/responses/Error' }
+        '409':
+          description: NOT_PENDING, OWN_REQUEST or REQUEST_CHANGED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /vacation-requests/:id/reject:
+    post:
+      tags: [Validation]
+      summary: Reject a pending request, with a comment (validator only)
+      x-inputParser: handlers/vacationRequests#parseDecision
+      x-handler: handlers/vacationRequests#rejectRequest
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [updatedAt, comment]
+              properties:
+                updatedAt: { $ref: '#/components/schemas/SeenVersion' }
+                comment: { type: string }
+      responses:
+        '200': { description: The rejected request }
+        '403': { $ref: '#/components/responses/Error' }
+        '409':
+          description: COMMENT_REQUIRED, NOT_PENDING, OWN_REQUEST or REQUEST_CHANGED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /calendar:
+    get:
+      tags: [Calendar]
+      summary: The team's pending and approved vacations in a date range
+      description: Never returns rejected or cancelled requests, nor any reason or comment.
+      x-inputParser: handlers/calendar#parseCalendar
+      x-handler: handlers/calendar#getCalendar
+      parameters:
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: Vacations, plus the current day, weekend days and public holidays
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Calendar' }
+        '400': { $ref: '#/components/responses/Error' }
+
+  /calendar/coverage:
+    get:
+      tags: [Validation]
+      summary: Who is already away in a date range (validator only)
+      x-inputParser: handlers/calendar#parseCoverage
+      x-handler: handlers/calendar#getCoverage
+      parameters:
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+        - in: query
+          name: excludeUserId
+          description: The author of the request being reviewed
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Number of people away and their vacations }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: My notifications, latest first
+      x-inputParser: handlers/notifications#parseList
+      x-handler: handlers/notifications#listNotifications
+      responses:
+        '200': { description: Notifications and the unread count }
+
+  /notifications/:id/read:
+    post:
+      tags: [Notifications]
+      summary: Mark one of my notifications as read
+      x-inputParser: handlers/notifications#parseMarkRead
+      x-handler: handlers/notifications#markRead
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200': { description: Marked as read }
+        '404': { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: session }
+  parameters:
+    Id: { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    From: { in: query, name: from, required: true, schema: { type: string, format: date } }
+    To: { in: query, name: to, required: true, schema: { type: string, format: date } }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: OVERLAPPING_REQUEST }
+            message: { type: string }
+    Status: { type: string, enum: [PENDING, APPROVED, REJECTED, CANCELLED] }
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        firstName: { type: string }
+        lastName: { type: string }
+        role: { type: string, enum: [REQUESTER, VALIDATOR] }
+    VacationInput:
+      type: object
+      required: [startDate, endDate]
+      properties:
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        reason: { type: string, nullable: true }
+    VacationRequest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        employeeName: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        workingDays: { type: integer }
+        reason: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/Status' }
+        decisionComment: { type: string, nullable: true }
+        decidedBy: { type: string, nullable: true }
+        decidedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    SeenVersion:
+      type: string
+      format: date-time
+      description: The updatedAt of the request as it was read, to refuse one edited since
+    Balance:
+      type: object
+      properties:
+        year: { type: integer }
+        annualAllowance: { type: integer }
+        used: { type: integer }
+        pending: { type: integer }
+        remaining: { type: integer }
+        requestedDays: { type: integer, description: Only with startDate and endDate }
+        exceedsAllowance: { type: boolean, description: Only with startDate and endDate }
+    BestDates:
+      type: object
+      properties:
+        startDate: { type: string, format: date, description: First day to request }
+        endDate: { type: string, format: date, description: Last day to request }
+        workingDays: { type: integer, description: Days taken from the balance }
+        offFrom: { type: string, format: date, description: 'First day off, weekends and holidays included' }
+        offTo: { type: string, format: date }
+        daysOff: { type: integer }
+        holidays: { type: array, items: { type: string } }
+    Calendar:
+      type: object
+      properties:
+        today: { type: string, format: date }
+        weekendDays: { type: array, items: { type: integer } }
+        holidays:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string, format: date }
+              label: { type: string }
+        vacations:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid, nullable: true, description: Only for the owner and validators }
+              userId: { type: string, format: uuid, nullable: true, description: Only for the owner and validators }
+              employeeName: { type: string }
+              startDate: { type: string, format: date }
+              endDate: { type: string, format: date }
+              workingDays: { type: integer }
+              status: { $ref: '#/components/schemas/Status' }

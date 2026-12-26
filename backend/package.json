@@ -7,7 +7,13 @@
   "scripts": {
     "codegen": "node ./node_modules/commoneventframework/dist/script/generateHandlerRegistry.js",
     "dev": "npm run codegen && node --watch --env-file=.env -r ts-node/register src/index.ts --local 8888",
-    "typecheck": "tsc --noEmit"
+    "build": "cef-build",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+    "test": "TZ=Asia/Jerusalem vitest run && TZ=America/Los_Angeles vitest run",
+    "db:migrate": "node --env-file=.env -r ts-node/register ./node_modules/typeorm/cli.js migration:run -d src/db/dataSource.ts",
+    "db:revert": "node --env-file=.env -r ts-node/register ./node_modules/typeorm/cli.js migration:revert -d src/db/dataSource.ts",
+    "db:generate": "node --env-file=.env -r ts-node/register ./node_modules/typeorm/cli.js migration:generate --pretty -d src/db/dataSource.ts",
+    "db:seed": "node --env-file=.env -r ts-node/register src/db/seed.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -22,8 +28,16 @@
     "@types/aws-lambda": "^8.10.166",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "commoneventframework": {
+      "adm-zip": "^0.6.1",
+      "aws-lambda": "npm:@types/aws-lambda@^8.10.166",
+      "esbuild": "^0.28.2"
+    }
   }
 }
