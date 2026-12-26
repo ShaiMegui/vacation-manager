@@ -1,4 +1,3 @@
-import type { Context } from "commoneventframework";
 import { handler } from "../src";
 import { dataSource } from "../src/db/dataSource";
 import { Role, User } from "../src/entities/User";
@@ -18,18 +17,15 @@ export async function call(
   { as, body, query = {}, headers }: CallOptions = {},
 ) {
   const cookie = as && createSessionCookie({ userId: as.id, role: as.role }).split(";")[0];
-  const response = await handler(
-    {
-      method,
-      path,
-      body: body === undefined ? "" : JSON.stringify(body),
-      queryStringParameters: query,
-      pathParameters: undefined,
-      headers: { "content-type": "application/json", ...(cookie && { cookie }), ...headers },
-      version: "commonEvent",
-    },
-    {} as Context,
-  );
+  const response = await handler({
+    method,
+    path,
+    body: body === undefined ? "" : JSON.stringify(body),
+    queryStringParameters: query,
+    pathParameters: undefined,
+    headers: { "content-type": "application/json", ...(cookie && { cookie }), ...headers },
+    version: "commonEvent",
+  });
   return {
     status: response.statusCode,
     headers: response.headers ?? {},
