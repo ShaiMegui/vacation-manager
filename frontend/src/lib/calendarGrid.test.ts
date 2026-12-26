@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarVacation, IsoDate } from "@/api/types";
-import { placeBars, weeksOf } from "./calendarGrid";
+import { placeBars, weekOf, weeksOf } from "./calendarGrid";
+import { isIsoDate } from "./dates";
 
 const vacation = (id: string, startDate: IsoDate, endDate: IsoDate) =>
   ({ id, startDate, endDate, employeeName: id, userId: id, workingDays: 1, status: "APPROVED" }) as CalendarVacation;
@@ -16,6 +17,25 @@ describe("weeksOf", () => {
   it("adds no empty week when the month fits exactly", () => {
     // February 2026 runs from Sunday the 1st to Saturday the 28th
     expect(weeksOf("2026-02")).toHaveLength(4);
+  });
+});
+
+describe("weekOf", () => {
+  it("runs from Sunday to Saturday around any day, across New Year", () => {
+    const week = weekOf("2026-12-30");
+    expect(week).toHaveLength(7);
+    expect([week[0], week[6]]).toEqual(["2026-12-27", "2027-01-02"]);
+    expect(weekOf("2026-12-27")).toEqual(week);
+    expect(weekOf("2027-01-02")).toEqual(week);
+  });
+});
+
+describe("isIsoDate", () => {
+  it("tells a day from what someone may type in the address", () => {
+    expect(isIsoDate("2027-01-03")).toBe(true);
+    for (const typed of [undefined, null, "", "2027-01", "2027-13-01", "2027-01-32", "today", ["2027-01-03"]]) {
+      expect(isIsoDate(typed)).toBe(false);
+    }
   });
 });
 

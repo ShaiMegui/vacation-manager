@@ -18,6 +18,7 @@ const longDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 const monthTitle = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
 const moment = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
 /** "Monday 4 January 2027" */
@@ -30,8 +31,15 @@ export const formatRange = (start: IsoDate, end: IsoDate): string =>
 /** "January 2027", from any day of that month */
 export const formatMonth = (date: IsoDate): string => monthTitle.format(toUtc(date));
 
+/** "Mon" */
+export const formatWeekday = (date: IsoDate): string => weekday.format(toUtc(date));
+
 /** A moment sent by the API, in the reader's own time zone. */
 export const formatMoment = (timestamp: string): string => moment.format(new Date(timestamp));
+
+/** Whether a value, typed in the address for example, is a day written "YYYY-MM-DD". */
+export const isIsoDate = (value: unknown): value is IsoDate =>
+  typeof value === "string" && /^20\d\d-\d\d-\d\d$/.test(value) && !Number.isNaN(toUtc(value).getTime());
 
 export function addDays(date: IsoDate, days: number): IsoDate {
   const result = toUtc(date);

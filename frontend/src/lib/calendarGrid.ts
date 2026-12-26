@@ -12,15 +12,19 @@ export interface Bar {
   endsLater: boolean;
 }
 
-/** The full weeks, Sunday to Saturday, that cover a month written "YYYY-MM". */
+/** The week, Sunday to Saturday, that contains a day. */
+export function weekOf(day: IsoDate): IsoDate[] {
+  const sunday = addDays(day, -weekdayOf(day));
+  return Array.from({ length: 7 }, (_, index) => addDays(sunday, index));
+}
+
+/** The full weeks that cover a month written "YYYY-MM". */
 export function weeksOf(month: string): IsoDate[][] {
-  const firstDay = `${month}-01`;
   const weeks: IsoDate[][] = [];
-  let sunday = addDays(firstDay, -weekdayOf(firstDay));
-  while (sunday.slice(0, 7) <= month) {
-    const start = sunday;
-    weeks.push(Array.from({ length: 7 }, (_, index) => addDays(start, index)));
-    sunday = addDays(sunday, 7);
+  let week = weekOf(`${month}-01`);
+  while (week[0]!.slice(0, 7) <= month) {
+    weeks.push(week);
+    week = weekOf(addDays(week[0]!, 7));
   }
   return weeks;
 }

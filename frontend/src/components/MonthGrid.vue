@@ -2,8 +2,8 @@
 import { computed } from "vue";
 import type { CalendarVacation, IsoDate, TeamCalendar } from "@/api/types";
 import { placeBars } from "@/lib/calendarGrid";
-import { formatRange, weekdayOf } from "@/lib/dates";
-import { CALENDAR_CLASSES, STATUSES } from "@/lib/statuses";
+import { weekdayOf } from "@/lib/dates";
+import VacationBar from "./VacationBar.vue";
 
 /** The month on a wide screen: one row per week, one bar per vacation. */
 const props = defineProps<{ month: string; weeks: IsoDate[][]; calendar: TeamCalendar }>();
@@ -56,23 +56,12 @@ const isDayOff = (day: IsoDate) => props.calendar.weekendDays.includes(weekdayOf
         </span>
       </div>
 
-      <button
-        v-for="{ vacation, column, span, lane, startsEarlier, endsLater } in bars"
-        :key="`${lane}-${column}`"
-        type="button"
-        class="my-0.5 flex min-w-0 items-center gap-1.5 border px-2 text-xs font-medium transition-[filter] outline-none hover:brightness-95 focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/60"
-        :class="[
-          CALENDAR_CLASSES[vacation.status],
-          startsEarlier ? 'border-l-0' : 'ml-1 rounded-l-md',
-          endsLater ? 'border-r-0' : 'mr-1 rounded-r-md',
-        ]"
-        :style="{ gridColumn: `${column} / span ${span}`, gridRow: lane + 1 }"
-        :aria-label="`${vacation.employeeName}, ${formatRange(vacation.startDate, vacation.endDate)}, ${STATUSES[vacation.status].label}`"
-        @click="$emit('select', vacation)"
-      >
-        <component :is="STATUSES[vacation.status].icon" class="size-3.5 shrink-0" aria-hidden="true" />
-        <span class="truncate">{{ vacation.employeeName }}</span>
-      </button>
+      <VacationBar
+        v-for="bar in bars"
+        :key="`${bar.lane}-${bar.column}`"
+        :bar="bar"
+        @select="$emit('select', $event)"
+      />
     </div>
   </div>
 </template>
