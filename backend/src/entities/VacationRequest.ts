@@ -30,7 +30,7 @@ export class VacationRequest {
   @Column({ type: "uuid" })
   userId!: string;
 
-  @ManyToOne(() => User, { onDelete: "CASCADE" })
+  @ManyToOne(() => User, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "userId" })
   user!: User;
 

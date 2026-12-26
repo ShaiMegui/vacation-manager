@@ -11,6 +11,7 @@ import { VacationRequest } from "../entities/VacationRequest";
 import { InitialSchema1798199823714 } from "./migrations/1798199823714-InitialSchema";
 import { AddSessionVersion1798301778985 } from "./migrations/1798301778985-AddSessionVersion";
 import { AddSignInAttempts1798301823415 } from "./migrations/1798301823415-AddSignInAttempts";
+import { ProtectAuditTrail1798301932011 } from "./migrations/1798301932011-ProtectAuditTrail";
 
 // By default pg turns a DATE into a JavaScript Date at local midnight, which can shift the day.
 types.setTypeParser(types.builtins.DATE, (value) => value);
@@ -25,6 +26,7 @@ export const dataSource = new DataSource({
     InitialSchema1798199823714,
     AddSessionVersion1798301778985,
     AddSignInAttempts1798301823415,
+    ProtectAuditTrail1798301932011,
   ],
   uuidExtension: "pgcrypto",
   installExtensions: false,

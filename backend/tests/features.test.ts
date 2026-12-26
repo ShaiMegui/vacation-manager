@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { dataSource } from "../src/db/dataSource";
 import { Holiday } from "../src/entities/Holiday";
 import { User } from "../src/entities/User";
+import { VacationRequest } from "../src/entities/VacationRequest";
 import { countWorkingDays } from "../src/services/workingDays";
 import { approve, call, createUser, createValidator, reject, submit } from "./helpers";
 
@@ -189,6 +190,16 @@ describe("status history", () => {
       { fromStatus: null, toStatus: "PENDING", actorName: "Noa Levi", comment: null },
       { fromStatus: "PENDING", toStatus: "REJECTED", actorName: "Tamar Shapiro", comment: "Release week" },
     ]);
+  });
+});
+
+describe("audit trail", () => {
+  it("cannot be erased by deleting a user or a request", async () => {
+    const { id } = await submit(noa, "2027-04-11", "2027-04-12");
+    await approve(validator, id);
+    await expect(dataSource.manager.delete(User, noa.id)).rejects.toThrow("foreign key");
+    await expect(dataSource.manager.delete(User, validator.id)).rejects.toThrow("foreign key");
+    await expect(dataSource.manager.delete(VacationRequest, id)).rejects.toThrow("foreign key");
   });
 });
 

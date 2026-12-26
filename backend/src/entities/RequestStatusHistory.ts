@@ -10,6 +10,7 @@ import {
 import { User } from "./User";
 import { RequestStatus, VacationRequest } from "./VacationRequest";
 
+/** The audit trail: the database refuses to delete a user or a request that appears in it. */
 @Entity("request_status_history")
 export class RequestStatusHistory {
   @PrimaryGeneratedColumn("uuid")
@@ -19,7 +20,7 @@ export class RequestStatusHistory {
   @Column({ type: "uuid" })
   requestId!: string;
 
-  @ManyToOne(() => VacationRequest, { onDelete: "CASCADE" })
+  @ManyToOne(() => VacationRequest, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "requestId" })
   request!: VacationRequest;
 
@@ -33,7 +34,7 @@ export class RequestStatusHistory {
   @Column({ type: "uuid" })
   actorId!: string;
 
-  @ManyToOne(() => User, { onDelete: "CASCADE" })
+  @ManyToOne(() => User, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "actorId" })
   actor!: User;
 
