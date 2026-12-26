@@ -10,8 +10,9 @@ import type { CalendarVacation, IsoDate, VacationRequest } from "@/api/types";
 import LoadError from "@/components/LoadError.vue";
 import MonthAgenda from "@/components/MonthAgenda.vue";
 import MonthGrid from "@/components/MonthGrid.vue";
-import PageHeader from "@/components/PageHeader.vue";
 import ReviewDialog from "@/components/ReviewDialog.vue";
+import SeaScene from "@/components/SeaScene.vue";
+import SegmentedControl from "@/components/SegmentedControl.vue";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import VacationDialog from "@/components/VacationDialog.vue";
@@ -21,6 +22,7 @@ import { useAsync } from "@/composables/useAsync";
 import { useCanReview } from "@/composables/useCanReview";
 import { weekOf, weeksOf } from "@/lib/calendarGrid";
 import { addDays, formatMonth, formatRange, isIsoDate } from "@/lib/dates";
+import { skyOf, sunOf } from "@/lib/skies";
 import { CALENDAR_CLASSES, STATUSES } from "@/lib/statuses";
 
 const route = useRoute();
@@ -51,10 +53,15 @@ const showNext = () =>
   week.value ? showWeek(addDays(from.value, 7)) : showMonth(addDays(`${month.value}-01`, 31).slice(0, 7));
 const showToday = () => (week.value ? showWeek(currentDay) : showMonth(currentMonth));
 /** Going from one view to the other stays around the same days. */
-function showView(view: "month" | "week") {
-  if (view === "week") return showWeek(isCurrent.value ? currentDay : `${month.value}-01`);
-  return showMonth(isCurrent.value ? currentMonth : to.value.slice(0, 7));
-}
+const view = computed({
+  get: () => (week.value ? "week" : "month"),
+  set: (chosen) => {
+    if (chosen === "week") void showWeek(isCurrent.value ? currentDay : `${month.value}-01`);
+    else void showMonth(isCurrent.value ? currentMonth : to.value.slice(0, 7));
+  },
+});
+/** The landscape follows the month on screen. */
+const shownDay = computed(() => (week.value ? to.value : `${month.value}-01`));
 
 const { data, error, isLoading, reload } = useAsync(() => getCalendar(from.value, to.value));
 watch([from, to], reload);
@@ -82,66 +89,95 @@ async function select(vacation: CalendarVacation) {
 </script>
 
 <template>
-  <PageHeader title="Team calendar" description="Who is off, and when." />
-
-  <div class="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-    <div class="flex items-center gap-2 max-md:w-full">
-      <Button variant="outline" size="icon" class="max-md:size-10" :aria-label="week ? 'Previous week' : 'Previous month'" @click="showPrevious">
-        <ChevronLeft aria-hidden="true" />
-      </Button>
-      <h2 class="min-w-48 text-center text-lg font-semibold max-md:min-w-0 max-md:flex-1 max-md:text-base" aria-live="polite">
-        {{ title }}
-      </h2>
-      <Button variant="outline" size="icon" class="max-md:size-10" :aria-label="week ? 'Next week' : 'Next month'" @click="showNext">
-        <ChevronRight aria-hidden="true" />
-      </Button>
-      <Button variant="outline" class="ml-2 max-md:h-10" :disabled="isCurrent" @click="showToday">
-        Today
-      </Button>
-    </div>
-    <div role="group" aria-label="View" class="flex gap-1 rounded-lg bg-muted p-1 max-md:w-full">
-      <button
-        v-for="view in (['month', 'week'] as const)"
-        :key="view"
-        type="button"
-        :aria-pressed="(week ? 'week' : 'month') === view"
-        class="h-7 rounded-md px-3 text-sm font-medium text-muted-foreground capitalize outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm max-md:h-9 max-md:flex-1"
-        @click="showView(view)"
-      >
-        {{ view }}
-      </button>
-    </div>
-    <ul class="flex gap-4 text-sm" aria-label="Colours">
-      <li v-for="status in (['APPROVED', 'PENDING'] as const)" :key="status" class="flex items-center gap-2">
-        <span
-          class="flex size-6 items-center justify-center rounded-md border"
-          :class="CALENDAR_CLASSES[status]"
-          aria-hidden="true"
+  <!-- Like a wall calendar: the picture of the month on top, the days below. -->
+  <section class="overflow-hidden rounded-3xl bg-card shadow-lifted">
+    <header class="relative isolate flex flex-col gap-5 px-5 pt-6 pb-4 text-white [--sea:8.25rem] md:min-h-72 md:[--sea:4.25rem] md:px-8 md:pt-8 md:pb-3.5">
+      <SeaScene :sky="skyOf(shownDay)" :sun="sunOf(shownDay)" class="-z-10" />
+      <div class="flex-1 max-md:pb-24">
+        <h1 class="font-sans font-medium text-white/90">Team calendar</h1>
+        <h2
+          class="mt-1 text-4xl leading-none font-bold tracking-tight text-balance"
+          :class="week ? 'md:text-5xl' : 'md:text-7xl'"
+          aria-live="polite"
         >
-          <component :is="STATUSES[status].icon" class="size-3.5" />
-        </span>
-        {{ STATUSES[status].label }}
-      </li>
-    </ul>
-  </div>
+          {{ title }}
+        </h2>
+      </div>
 
-  <Skeleton v-if="isLoading && !data" class="h-160 rounded-xl" role="status" aria-label="Loading the calendar" />
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-foreground max-md:w-full">
+          <Button
+            variant="outline"
+            size="icon"
+            class="border-transparent max-md:size-11"
+            :aria-label="week ? 'Previous week' : 'Previous month'"
+            @click="showPrevious"
+          >
+            <ChevronLeft aria-hidden="true" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            class="border-transparent max-md:size-11"
+            :aria-label="week ? 'Next week' : 'Next month'"
+            @click="showNext"
+          >
+            <ChevronRight aria-hidden="true" />
+          </Button>
+          <Button
+            class="bg-sun font-semibold text-sun-foreground hover:bg-white! disabled:bg-white/20 disabled:text-white disabled:opacity-100 max-md:h-11 max-md:flex-1"
+            :disabled="isCurrent"
+            @click="showToday"
+          >
+            Today
+          </Button>
+        </div>
+        <SegmentedControl
+          v-model="view"
+          :options="[
+            { value: 'month', label: 'Month' },
+            { value: 'week', label: 'Week' },
+          ]"
+          label="View"
+          class="max-md:w-full"
+        />
+      </div>
+    </header>
 
-  <LoadError v-else-if="error" title="The calendar could not be loaded" :message="error" @retry="reload" />
+    <Skeleton v-if="isLoading && !data" class="h-160 rounded-none" role="status" aria-label="Loading the calendar" />
 
-  <div v-else-if="data" :aria-busy="isLoading" class="transition-opacity" :class="{ 'opacity-60': isLoading }">
-    <template v-if="week">
-      <WeekGrid class="max-md:hidden" :week="week" :calendar="data" @select="select" />
-      <WeekAgenda class="md:hidden" :week="week" :calendar="data" @select="select" />
-    </template>
-    <template v-else>
-      <MonthGrid class="max-md:hidden" :month="month" :weeks="weeks" :calendar="data" @select="select" />
-      <MonthAgenda class="md:hidden" :month="month" :weeks="weeks" :calendar="data" @select="select" />
-    </template>
-    <p v-if="isEmpty && !isLoading" class="mt-4 text-center text-muted-foreground max-md:hidden">
-      Nobody is off {{ week ? "this week" : `in ${title}` }}.
-    </p>
-  </div>
+    <LoadError v-else-if="error" class="shadow-none!" title="The calendar could not be loaded" :message="error" @retry="reload" />
+
+    <div v-else-if="data" :aria-busy="isLoading" class="transition-opacity" :class="{ 'opacity-60': isLoading }">
+      <template v-if="week">
+        <WeekGrid class="max-md:hidden" :week="week" :calendar="data" @select="select" />
+        <WeekAgenda class="p-4 md:hidden" :week="week" :calendar="data" @select="select" />
+      </template>
+      <template v-else>
+        <MonthGrid class="max-md:hidden" :month="month" :weeks="weeks" :calendar="data" @select="select" />
+        <MonthAgenda class="p-4 md:hidden" :month="month" :weeks="weeks" :calendar="data" @select="select" />
+      </template>
+    </div>
+
+    <footer class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t px-5 py-3.5 text-sm md:px-8">
+      <ul class="flex gap-5" aria-label="Colours">
+        <li v-for="status in (['APPROVED', 'PENDING'] as const)" :key="status" class="flex items-center gap-2">
+          <span
+            class="flex h-6 w-9 items-center justify-center rounded-md border"
+            :class="CALENDAR_CLASSES[status]"
+            aria-hidden="true"
+          >
+            <component :is="STATUSES[status].icon" class="size-3.5" />
+          </span>
+          {{ STATUSES[status].label }}
+        </li>
+      </ul>
+      <p v-if="data && isEmpty && !isLoading" class="font-medium">
+        Nobody is off {{ week ? "this week" : `in ${title}` }}.
+      </p>
+      <p v-else-if="data" class="text-muted-foreground max-md:hidden">Choose a vacation to see its details.</p>
+    </footer>
+  </section>
 
   <VacationDialog v-model:vacation="selected" />
   <ReviewDialog v-model:request="reviewed" @changed="reload" />

@@ -24,9 +24,9 @@ const isDayOff = (day: IsoDate) => props.calendar.weekendDays.includes(weekdayOf
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-xl border">
-    <div class="grid grid-cols-7 border-b bg-muted/50 text-sm font-medium" aria-hidden="true">
-      <span v-for="name in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']" :key="name" class="px-3 py-2">
+  <div>
+    <div class="grid grid-cols-7 border-b text-sm font-semibold text-muted-foreground" aria-hidden="true">
+      <span v-for="name in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']" :key="name" class="px-3 py-2.5">
         {{ name }}
       </span>
     </div>
@@ -41,13 +41,16 @@ const isDayOff = (day: IsoDate) => props.calendar.weekendDays.includes(weekdayOf
         v-for="(day, index) in week"
         :key="day"
         class="flex min-w-0 items-start gap-1 border-l px-1.5 pt-1.5 text-sm first:border-l-0"
-        :class="{ 'bg-muted/50': isDayOff(day), 'text-muted-foreground/70': !day.startsWith(month) }"
+        :class="[
+          day === calendar.today ? 'bg-sun/15' : isDayOff(day) && 'bg-muted/60',
+          { 'text-muted-foreground/70': !day.startsWith(month) },
+        ]"
         :style="{ gridColumn: index + 1, gridRow: '1 / -1' }"
       >
         <time
           :datetime="day"
           :aria-current="day === calendar.today ? 'date' : undefined"
-          class="flex size-6 shrink-0 items-center justify-center rounded-full tabular-nums aria-[current=date]:bg-primary aria-[current=date]:font-medium aria-[current=date]:text-primary-foreground"
+          class="flex size-6.5 shrink-0 items-center justify-center rounded-full font-medium tabular-nums aria-[current=date]:bg-sun aria-[current=date]:font-bold aria-[current=date]:text-sun-foreground"
         >
           {{ Number(day.slice(8)) }}
         </time>

@@ -32,7 +32,7 @@ const labelOf = (day: IsoDate) =>
 
 <template>
   <div>
-    <div class="rounded-xl border p-2">
+    <div>
       <div class="grid grid-cols-7 py-1 text-center text-xs text-muted-foreground" aria-hidden="true">
         <span v-for="name in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']" :key="name">{{ name }}</span>
       </div>
@@ -41,7 +41,7 @@ const labelOf = (day: IsoDate) =>
           <button
             v-if="day.startsWith(month)"
             type="button"
-            class="group flex h-13 flex-col items-center gap-1 rounded-lg pt-1 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-muted"
+            class="group flex h-13 flex-col items-center gap-1 rounded-lg pt-1 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-accent aria-pressed:font-semibold"
             :class="{ 'text-muted-foreground': isDayOff(day) }"
             :aria-pressed="day === selectedDay"
             :aria-current="day === calendar.today ? 'date' : undefined"
@@ -49,7 +49,7 @@ const labelOf = (day: IsoDate) =>
             @click="selectedDay = day"
           >
             <span
-              class="flex size-7 items-center justify-center rounded-full tabular-nums group-aria-[current=date]:bg-primary group-aria-[current=date]:font-medium group-aria-[current=date]:text-primary-foreground"
+              class="flex size-7 items-center justify-center rounded-full tabular-nums group-aria-[current=date]:bg-sun group-aria-[current=date]:font-bold group-aria-[current=date]:text-sun-foreground"
             >
               {{ Number(day.slice(8)) }}
             </span>
@@ -58,7 +58,7 @@ const labelOf = (day: IsoDate) =>
                 v-for="(vacation, index) in vacationsOn(day).slice(0, MAX_DOTS)"
                 :key="index"
                 class="size-1.5 rounded-full"
-                :class="vacation.status === 'APPROVED' ? 'bg-approved' : 'border border-pending'"
+                :class="vacation.status === 'APPROVED' ? 'bg-approved' : 'border-[1.5px] border-pending bg-sun'"
               />
             </span>
           </button>

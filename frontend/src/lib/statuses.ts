@@ -19,8 +19,8 @@ export const STATUSES: Record<RequestStatus, StatusStyle> = {
 
 /** A vacation on the calendar. Pending ones are dashed: they may still change. */
 export const CALENDAR_CLASSES = {
-  PENDING: "border-dashed border-pending/50 bg-pending-soft text-pending",
-  APPROVED: "border-transparent bg-approved-soft text-approved",
+  PENDING: "border-dashed border-pending/60 stripes text-pending",
+  APPROVED: "border-transparent bg-approved text-white",
 };
 
 export const STATUS_KEYS = Object.keys(STATUSES) as RequestStatus[];

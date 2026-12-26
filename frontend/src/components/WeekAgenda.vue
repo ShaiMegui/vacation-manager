@@ -27,7 +27,7 @@ const days = computed(() =>
         {{ formatDate(day) }}
         <span
           v-if="day === calendar.today"
-          class="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground"
+          class="rounded-full bg-sun px-2 py-0.5 font-sans text-xs font-semibold text-sun-foreground"
         >
           Today
         </span>

@@ -25,12 +25,12 @@ const countOn = (day: IsoDate) =>
 </script>
 
 <template>
-  <div class="grid grid-cols-7 overflow-hidden rounded-xl border" :style="{ gridTemplateRows: template }">
+  <div class="grid grid-cols-7" :style="{ gridTemplateRows: template }">
     <div
       v-for="(day, index) in week"
       :key="day"
       class="border-l first:border-l-0"
-      :class="{ 'bg-muted/50': isDayOff(day) }"
+      :class="day === calendar.today ? 'bg-sun/15' : isDayOff(day) && 'bg-muted/60'"
       :style="{ gridColumn: index + 1, gridRow: '1 / -1' }"
     />
     <div
@@ -42,11 +42,11 @@ const countOn = (day: IsoDate) =>
       <time
         :datetime="day"
         :aria-current="day === calendar.today ? 'date' : undefined"
-        class="group flex items-center gap-2 text-sm font-medium"
+        class="group flex items-center gap-1.5 text-sm font-semibold"
       >
         {{ formatWeekday(day) }}
         <span
-          class="flex size-7 items-center justify-center rounded-full tabular-nums group-aria-[current=date]:bg-primary group-aria-[current=date]:text-primary-foreground"
+          class="flex size-7 items-center justify-center rounded-full tabular-nums group-aria-[current=date]:bg-sun group-aria-[current=date]:text-sun-foreground"
         >
           {{ Number(day.slice(8)) }}
         </span>
@@ -63,7 +63,7 @@ const countOn = (day: IsoDate) =>
       class="my-1 gap-2.5"
       @select="$emit('select', $event)"
     >
-      <PersonAvatar :name="bar.vacation.employeeName" class="max-lg:hidden" :class="{ hidden: bar.span === 1 }" />
+      <PersonAvatar :name="bar.vacation.employeeName" class="ring-2 ring-white/80 max-lg:hidden" :class="{ hidden: bar.span === 1 }" />
       <span class="grid min-w-0 gap-0.5">
         <span class="truncate text-sm">{{ bar.vacation.employeeName }}</span>
         <span class="flex min-w-0 items-center gap-1 font-normal">
