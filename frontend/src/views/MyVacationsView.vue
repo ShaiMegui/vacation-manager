@@ -75,7 +75,7 @@ const counts = computed(
       <StatusFilter v-model="status" :counts="counts" />
 
       <p v-if="visible.length === 0" class="mt-3 rounded-xl border border-dashed py-12 text-center text-muted-foreground">
-        You have no {{ status && STATUSES[status].label.toLowerCase() }} request.
+        You have no {{ status && STATUSES[status].label.toLowerCase() }} requests.
       </p>
 
       <ul v-else class="mt-3 divide-y rounded-xl border">
