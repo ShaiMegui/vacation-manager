@@ -1,0 +1,45 @@
+import { CommonEvent } from "commoneventframework/dist/types/commonEvent";
+import { z } from "zod";
+import { HttpError } from "./errors";
+
+/** API Gateway v1 keeps the client's header casing, the other sources send lower case. */
+export function getHeader(event: CommonEvent, name: string): string | undefined {
+  const entry = Object.entries(event.headers ?? {}).find(([key]) => key.toLowerCase() === name);
+  return entry?.[1];
+}
+
+/**
+ * CSRF protection, on top of the SameSite cookie: an HTML form on another site cannot send JSON.
+ */
+export function assertJsonWrite(event: CommonEvent): void {
+  if (event.method === "GET") return;
+  if (!getHeader(event, "content-type")?.startsWith("application/json")) {
+    throw new HttpError(415, "JSON_REQUIRED", "Send this request with the application/json content type.");
+  }
+}
+
+export function validate<Schema extends z.ZodType>(schema: Schema, value: unknown): z.output<Schema> {
+  const result = schema.safeParse(value);
+  if (result.success) return result.data;
+  const [issue] = result.error.issues;
+  const field = issue.path.join(".");
+  throw new HttpError(400, "VALIDATION_ERROR", field ? `${field}: ${issue.message}` : issue.message);
+}
+
+export function validateBody<Schema extends z.ZodType>(event: CommonEvent, schema: Schema): z.output<Schema> {
+  let body: unknown;
+  try {
+    body = JSON.parse(event.body || "{}");
+  } catch {
+    throw new HttpError(400, "INVALID_JSON", "The request body is not valid JSON.");
+  }
+  return validate(schema, body);
+}
+
+export const validateQuery = <Schema extends z.ZodType>(
+  event: CommonEvent,
+  schema: Schema,
+): z.output<Schema> => validate(schema, event.queryStringParameters ?? {});
+
+export const validateId = (event: CommonEvent): string =>
+  validate(z.object({ id: z.uuid() }), event.pathParameters).id;
