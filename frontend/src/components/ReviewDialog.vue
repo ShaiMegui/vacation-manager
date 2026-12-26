@@ -3,14 +3,15 @@ import { type ComponentPublicInstance, computed, nextTick, ref, useTemplateRef, 
 import { approveRequest, getRequest, rejectRequest } from "@/api";
 import type { VacationRequest } from "@/api/types";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useAction } from "@/composables/useAction";
 import { formatDays, formatRange } from "@/lib/dates";
 import CoverageNotice from "./CoverageNotice.vue";
-import StatusBadge from "./StatusBadge.vue";
+import PersonAvatar from "./PersonAvatar.vue";
+import TripDialogContent from "./TripDialogContent.vue";
 
 /** The request under review. The dialog is open as long as there is one. */
 const request = defineModel<VacationRequest>("request");
@@ -71,13 +72,17 @@ function reject(reviewed: VacationRequest) {
 
 <template>
   <Dialog v-model:open="isOpen">
-    <DialogContent v-if="request" class="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
-      <DialogHeader>
-        <DialogTitle>{{ isRejecting ? "Reject" : "Review" }} {{ request.employeeName }}'s request</DialogTitle>
-        <DialogDescription class="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {{ formatRange(request.startDate, request.endDate) }}, {{ formatDays(request.workingDays) }}
-          <StatusBadge :status="request.status" />
-        </DialogDescription>
+    <TripDialogContent v-if="request" :vacation="request">
+      <DialogHeader class="flex-row items-center gap-3">
+        <PersonAvatar :name="request.employeeName" class="size-11" />
+        <div>
+          <DialogTitle class="font-heading text-xl font-bold">
+            {{ isRejecting ? "Reject" : "Review" }} {{ request.employeeName }}'s request
+          </DialogTitle>
+          <DialogDescription class="mt-1">
+            {{ formatRange(request.startDate, request.endDate) }}, {{ formatDays(request.workingDays) }}
+          </DialogDescription>
+        </div>
       </DialogHeader>
 
       <!-- The key loads it again when the dates change under review. -->
@@ -103,18 +108,18 @@ function reject(reviewed: VacationRequest) {
         <p class="mt-1 whitespace-pre-line">{{ request.reason ?? "No reason given" }}</p>
       </div>
 
-      <DialogFooter v-if="isRejecting">
+      <DialogFooter v-if="isRejecting" class="sm:-mx-5">
         <Button variant="outline" :disabled="isRunning" @click="isRejecting = false">Back</Button>
         <Button type="submit" form="reject-form" variant="destructive" :disabled="isRunning">
           <Spinner v-if="isRunning" /> Reject request
         </Button>
       </DialogFooter>
-      <DialogFooter v-else>
+      <DialogFooter v-else class="sm:-mx-5">
         <Button variant="outline" :disabled="isRunning" @click="startRejecting">Reject</Button>
-        <Button :disabled="isRunning" @click="approve(request)">
+        <Button class="bg-approved hover:bg-approved/88" :disabled="isRunning" @click="approve(request)">
           <Spinner v-if="isRunning" /> Approve
         </Button>
       </DialogFooter>
-    </DialogContent>
+    </TripDialogContent>
   </Dialog>
 </template>
