@@ -101,6 +101,26 @@ paths:
               schema: { $ref: '#/components/schemas/Balance' }
         '400': { $ref: '#/components/responses/Error' }
 
+  /me/best-dates:
+    get:
+      tags: [My requests]
+      summary: When a few days next to a public holiday give the longest time off
+      description: |
+        At most 3 suggestions for the coming year, best first. Each one fits in my balance, takes 5
+        working days at most, and avoids my other vacations.
+      x-inputParser: handlers/users#parseMe
+      x-handler: handlers/users#getBestDates
+      responses:
+        '200':
+          description: The suggestions, or an empty list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/BestDates' } }
+        '401': { $ref: '#/components/responses/Error' }
+
   /users:
     get:
       tags: [Validation]
@@ -424,6 +444,16 @@ components:
         remaining: { type: integer }
         requestedDays: { type: integer, description: Only with startDate and endDate }
         exceedsAllowance: { type: boolean, description: Only with startDate and endDate }
+    BestDates:
+      type: object
+      properties:
+        startDate: { type: string, format: date, description: First day to request }
+        endDate: { type: string, format: date, description: Last day to request }
+        workingDays: { type: integer, description: Days taken from the balance }
+        offFrom: { type: string, format: date, description: 'First day off, weekends and holidays included' }
+        offTo: { type: string, format: date }
+        daysOff: { type: integer }
+        holidays: { type: array, items: { type: string } }
     Calendar:
       type: object
       properties:

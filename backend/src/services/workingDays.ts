@@ -12,15 +12,18 @@ export async function loadHolidayDates(): Promise<ReadonlySet<IsoDate>> {
 }
 
 /** Days actually taken off between two dates, both included: no weekend, no public holiday. */
-export function countWorkingDays(
+export function listWorkingDays(
   startDate: IsoDate,
   endDate: IsoDate,
   holidays: ReadonlySet<IsoDate>,
   weekendDays: readonly number[] = config.weekendDays,
-): number {
-  let count = 0;
+): IsoDate[] {
+  const days: IsoDate[] = [];
   for (let day = startDate; day <= endDate; day = addDays(day, 1)) {
-    if (!weekendDays.includes(weekday(day)) && !holidays.has(day)) count += 1;
+    if (!weekendDays.includes(weekday(day)) && !holidays.has(day)) days.push(day);
   }
-  return count;
+  return days;
 }
+
+export const countWorkingDays = (...range: Parameters<typeof listWorkingDays>): number =>
+  listWorkingDays(...range).length;

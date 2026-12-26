@@ -98,6 +98,72 @@ describe("balance", () => {
   });
 });
 
+describe("best dates", () => {
+  const bestDates = async () => (await call("GET", "/me/best-dates", { as: noa })).body.items;
+  const addHoliday = (date: string, label: string) => dataSource.manager.insert(Holiday, { date, label });
+  /** From Passover, Thursday 22 April, to Saturday 1 May */
+  const passoverBridge = {
+    startDate: "2027-04-25",
+    endDate: "2027-04-29",
+    workingDays: 4,
+    offFrom: "2027-04-22",
+    offTo: "2027-05-01",
+    daysOff: 10,
+    holidays: ["Passover", "Seventh day of Passover"],
+  };
+
+  beforeEach(() => addHoliday("2027-04-28", "Seventh day of Passover"));
+
+  it("joins public holidays and weekends for the fewest days taken", async () => {
+    expect(await bestDates()).toEqual([passoverBridge]);
+  });
+
+  it("puts the most free days first, and never the same days twice", async () => {
+    await addHoliday("2027-05-12", "Independence Day");
+    const items = await bestDates();
+    expect(items).toMatchObject([passoverBridge, { startDate: "2027-05-09", endDate: "2027-05-13", daysOff: 9 }]);
+  });
+
+  it("ignores a holiday that falls on a weekend", async () => {
+    await dataSource.manager.clear(Holiday);
+    await addHoliday("2027-06-11", "Shavuot");
+    expect(await bestDates()).toEqual([]);
+  });
+
+  it("avoids my other vacations, but not the cancelled ones", async () => {
+    const { id } = await submit(noa, "2027-04-26", "2027-04-27");
+    expect(await bestDates()).toMatchObject([
+      { startDate: "2027-04-18", endDate: "2027-04-21", daysOff: 9 },
+      { startDate: "2027-04-29", endDate: "2027-04-29", daysOff: 4 },
+    ]);
+    await call("POST", `/vacation-requests/${id}/cancel`, { as: noa, body: {} });
+    expect(await bestDates()).toEqual([passoverBridge]);
+  });
+
+  it("stays within the balance, pending days included", async () => {
+    // 7 of the 10 days are asked for: 3 are left
+    await submit(noa, "2027-07-04", "2027-07-12");
+    expect(await bestDates()).toMatchObject([{ startDate: "2027-04-25", endDate: "2027-04-27", workingDays: 3 }]);
+  });
+
+  it("uses the balance of the year the days fall in", async () => {
+    await submit(noa, "2027-07-04", "2027-07-15");
+    await addHoliday("2028-03-14", "Purim");
+    expect(await bestDates()).toMatchObject([{ startDate: "2028-03-12", holidays: ["Purim"] }]);
+  });
+
+  it("does not start in the past", async () => {
+    await dataSource.manager.clear(Holiday);
+    // Today is Sunday 4 April: the weekend before is over
+    await addHoliday("2027-04-04", "Holiday");
+    expect((await bestDates())[0]).toMatchObject({ offFrom: "2027-04-04", offTo: "2027-04-10", daysOff: 7 });
+  });
+
+  it("needs a session", async () => {
+    expect((await call("GET", "/me/best-dates")).status).toBe(401);
+  });
+});
+
 describe("calendar", () => {
   const calendar = (user: User, from: string, to: string) =>
     call("GET", "/calendar", { as: user, query: { from, to } });
