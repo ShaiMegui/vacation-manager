@@ -39,10 +39,31 @@ const REQUESTS: SeedRequest[] = [
   { user: "noa", days: [-18, -15], status: Approved, reason: "Family visit", decidedBy: "tamar" },
   { user: "noa", days: [10, 14], status: Pending, reason: "Winter break in Eilat" },
   { user: "daniel", days: [-6, -3], status: Approved, reason: "Moving house", decidedBy: "david" },
-  { user: "daniel", days: [5, 9], status: Approved, reason: "Ski trip", decidedBy: "tamar", comment: "Enjoy the snow!" },
-  { user: "daniel", days: [18, 21], status: Rejected, reason: "Long weekend", decidedBy: "tamar", comment: "Maya and Tamar are already away that week. Could you move it to the following one?" },
+  {
+    user: "daniel",
+    days: [5, 9],
+    status: Approved,
+    reason: "Ski trip",
+    decidedBy: "tamar",
+    comment: "Enjoy the snow!",
+  },
+  {
+    user: "daniel",
+    days: [18, 21],
+    status: Rejected,
+    reason: "Long weekend",
+    decidedBy: "tamar",
+    comment: "Maya and Tamar are already away that week. Could you move it to the following one?",
+  },
   { user: "daniel", days: [30, 34], status: Pending, reason: "Wedding abroad" },
-  { user: "maya", days: [-12, -9], status: Rejected, reason: "City break", decidedBy: "david", comment: "This is release week, please pick other dates." },
+  {
+    user: "maya",
+    days: [-12, -9],
+    status: Rejected,
+    reason: "City break",
+    decidedBy: "david",
+    comment: "This is release week, please pick other dates.",
+  },
   { user: "maya", days: [3, 6], status: Approved, reason: "Visiting my parents", decidedBy: "tamar" },
   { user: "maya", days: [17, 21], status: Pending },
   { user: "yossi", days: [-20, -17], status: Cancelled, reason: "Hiking trip" },
@@ -76,7 +97,9 @@ async function seed(): Promise<void> {
   const passwordHash = await hash(DEMO_PASSWORD, 10);
 
   await db.transaction(async (manager) => {
-    await manager.query("TRUNCATE users, vacation_requests, request_status_history, notifications, holidays CASCADE");
+    await manager.query(
+      "TRUNCATE users, vacation_requests, request_status_history, notifications, holidays CASCADE",
+    );
     await manager.insert(Holiday, HOLIDAYS);
 
     const userIds = {} as Record<UserKey, string>;
@@ -129,7 +152,8 @@ async function seed(): Promise<void> {
         await manager.insert(Notification, {
           userId: userIds[item.user],
           requestId: request.id,
-          type: item.status === Approved ? NotificationType.RequestApproved : NotificationType.RequestRejected,
+          type:
+            item.status === Approved ? NotificationType.RequestApproved : NotificationType.RequestRejected,
           // Vacations already started were read long ago; the others show the unread badge.
           readAt: from <= 0 ? new Date(decidedAt.getTime() + HOUR) : null,
           createdAt: decidedAt,
@@ -138,7 +162,9 @@ async function seed(): Promise<void> {
     }
   });
 
-  console.log(`Seeded ${Object.keys(USERS).length} users, ${REQUESTS.length} requests and ${HOLIDAYS.length} holidays.`);
+  console.log(
+    `Seeded ${Object.keys(USERS).length} users, ${REQUESTS.length} requests and ${HOLIDAYS.length} holidays.`,
+  );
   console.log(`Sign in with noa@example.com or tamar@example.com, password ${DEMO_PASSWORD}`);
   await db.destroy();
 }
