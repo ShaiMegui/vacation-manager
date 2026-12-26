@@ -4,12 +4,10 @@ import type { CalendarVacation } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDate, formatDays } from "@/lib/dates";
-import { useStore } from "@/store";
 import StatusBadge from "./StatusBadge.vue";
 
 /** What the whole team can see of a vacation. The dialog is open as long as there is one. */
 const vacation = defineModel<CalendarVacation>("vacation");
-const store = useStore();
 
 const isOpen = computed({
   get: () => vacation.value !== undefined,
@@ -17,10 +15,6 @@ const isOpen = computed({
     if (!open) vacation.value = undefined;
   },
 });
-// The full request, with its reason, is for its owner and the validators.
-const canOpenRequest = computed(
-  () => store.getters.isValidator || vacation.value?.userId === store.state.user?.id,
-);
 </script>
 
 <template>
@@ -40,7 +34,7 @@ const canOpenRequest = computed(
         <dd><StatusBadge :status="vacation.status" /></dd>
       </dl>
 
-      <DialogFooter v-if="canOpenRequest">
+      <DialogFooter v-if="vacation.id">
         <Button variant="outline" as-child>
           <RouterLink :to="{ name: 'request', params: { id: vacation.id } }">Open request</RouterLink>
         </Button>

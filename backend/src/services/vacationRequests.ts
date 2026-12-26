@@ -70,11 +70,9 @@ async function assertVacationAllowed(
   }
 }
 
-/** Rule 4, first half. */
-function assertOwner(request: VacationRequest, userId: string): void {
-  if (request.userId !== userId) {
-    throw new HttpError(403, "NOT_OWNER", "Only the owner of a request can change it.");
-  }
+/** Rule 4, first half. Answers as if the request did not exist, so as not to confirm that it does. */
+function assertOwner(request: Pick<VacationRequest, "userId">, userId: string): void {
+  if (request.userId !== userId) throw requestNotFound();
 }
 
 /** Rule 4, second half. Also stops two validators from deciding the same request. */
@@ -259,9 +257,7 @@ async function loadRequest(id: string) {
 /** The reason and the decision comment are private: only the owner and the validators see them. */
 export async function getRequest(viewer: Session, id: string) {
   const request = await loadRequest(id);
-  if (request.userId !== viewer.userId && viewer.role !== Role.Validator) {
-    throw new HttpError(403, "NOT_OWNER", "You can only open your own requests.");
-  }
+  if (viewer.role !== Role.Validator) assertOwner(request, viewer.userId);
   return request;
 }
 

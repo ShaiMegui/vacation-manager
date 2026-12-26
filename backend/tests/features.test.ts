@@ -112,7 +112,7 @@ describe("calendar", () => {
     await call("POST", `/vacation-requests/${cancelled.id}/cancel`, { as: daniel, body: {} });
     await submit(daniel, "2027-06-06", "2027-06-07");
 
-    const { body } = await calendar(noa, "2027-05-01", "2027-05-31");
+    const { body } = await calendar(validator, "2027-05-01", "2027-05-31");
     expect(body.vacations.map((vacation: { id: string }) => vacation.id)).toEqual([pending.id, approved.id]);
   });
 
@@ -126,8 +126,8 @@ describe("calendar", () => {
     });
     expect(body.vacations).toEqual([
       {
-        id: expect.any(String),
-        userId: noa.id,
+        id: null,
+        userId: null,
         employeeName: "Noa Levi",
         startDate: "2027-04-18",
         endDate: "2027-04-22",
@@ -135,6 +135,14 @@ describe("calendar", () => {
         status: "PENDING",
       },
     ]);
+  });
+
+  it("gives the ids of a vacation to its owner and to validators, who can open it", async () => {
+    const { id } = await submit(noa, "2027-04-18", "2027-04-22");
+    for (const viewer of [noa, validator]) {
+      const { body } = await calendar(viewer, "2027-04-01", "2027-04-30");
+      expect(body.vacations).toMatchObject([{ id, userId: noa.id }]);
+    }
   });
 
   it("needs a valid range", async () => {
@@ -191,7 +199,8 @@ describe("privacy of a request", () => {
     for (const path of [`/vacation-requests/${id}`, `/vacation-requests/${id}/history`]) {
       expect((await call("GET", path, { as: noa })).status).toBe(200);
       expect((await call("GET", path, { as: validator })).status).toBe(200);
-      expect((await call("GET", path, { as: colleague })).status).toBe(403);
+      // The same answer as for a request that does not exist.
+      expect((await call("GET", path, { as: colleague })).body.error.code).toBe("REQUEST_NOT_FOUND");
     }
   });
 });

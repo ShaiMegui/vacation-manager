@@ -58,7 +58,7 @@ const isDayOff = (day: IsoDate) => props.calendar.weekendDays.includes(weekdayOf
 
       <button
         v-for="{ vacation, column, span, lane, startsEarlier, endsLater } in bars"
-        :key="vacation.id"
+        :key="`${lane}-${column}`"
         type="button"
         class="my-0.5 flex min-w-0 items-center gap-1.5 border px-2 text-xs font-medium transition-[filter] outline-none hover:brightness-95 focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/60"
         :class="[

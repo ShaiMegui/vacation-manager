@@ -48,8 +48,9 @@ export interface PlannedBalance extends Balance {
 }
 
 export interface CalendarVacation {
-  id: string;
-  userId: string;
+  /** Null, like userId, for those who cannot open the request: only its owner and the validators can. */
+  id: string | null;
+  userId: string | null;
   employeeName: string;
   startDate: IsoDate;
   endDate: IsoDate;

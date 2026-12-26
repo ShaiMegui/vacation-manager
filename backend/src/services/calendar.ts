@@ -1,9 +1,10 @@
 import { In, LessThanOrEqual, MoreThanOrEqual, Not } from "typeorm";
 import { config } from "../config";
 import { dataSource } from "../db/dataSource";
-import { fullName } from "../entities/User";
+import { fullName, Role } from "../entities/User";
 import { VacationRequest } from "../entities/VacationRequest";
 import { assertRange, earlierOf, IsoDate, laterOf, today } from "../lib/dates";
+import { Session } from "../lib/session";
 import { ACTIVE_STATUSES } from "./vacationRequests";
 import { countWorkingDays, listHolidays, loadHolidayDates } from "./workingDays";
 
@@ -22,8 +23,11 @@ function findVacations(from: IsoDate, to: IsoDate, excludedUserId?: string): Pro
   });
 }
 
-/** The whole team sees this, so it carries neither the reason nor the decision comment. */
-export async function getCalendar(from: IsoDate, to: IsoDate) {
+/**
+ * The whole team sees this, so it carries neither the reason nor the decision comment. The ids are
+ * only for those who can open the request: its owner and the validators.
+ */
+export async function getCalendar(viewer: Session, from: IsoDate, to: IsoDate) {
   const vacations = await findVacations(from, to);
   const holidays = await listHolidays();
   const holidayDates = new Set(holidays.map((holiday) => holiday.date));
@@ -34,8 +38,9 @@ export async function getCalendar(from: IsoDate, to: IsoDate) {
       .filter(({ date }) => date >= from && date <= to)
       .map(({ date, label }) => ({ date, label })),
     vacations: vacations.map(({ id, userId, user, startDate, endDate, status }) => ({
-      id,
-      userId,
+      ...(viewer.role === Role.Validator || viewer.userId === userId
+        ? { id, userId }
+        : { id: null, userId: null }),
       employeeName: fullName(user),
       startDate,
       endDate,
