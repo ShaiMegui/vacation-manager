@@ -64,8 +64,13 @@ export async function submit(user: User, startDate: string, endDate: string, rea
   return body;
 }
 
-export const approve = (validator: User, id: string) =>
-  call("POST", `/vacation-requests/${id}/approve`, { as: validator, body: {} });
+/** Opens the request, then decides on what was seen, as the interface does. */
+async function decide(decision: "approve" | "reject", as: User, id: string, comment?: string) {
+  const { updatedAt } = (await call("GET", `/vacation-requests/${id}`, { as })).body;
+  return call("POST", `/vacation-requests/${id}/${decision}`, { as, body: { updatedAt, comment } });
+}
+
+export const approve = (validator: User, id: string) => decide("approve", validator, id);
 
 export const reject = (validator: User, id: string, comment?: string) =>
-  call("POST", `/vacation-requests/${id}/reject`, { as: validator, body: { comment } });
+  decide("reject", validator, id, comment);

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type ComponentPublicInstance, computed, nextTick, ref, useTemplateRef, watch } from "vue";
-import { approveRequest, rejectRequest } from "@/api";
+import { approveRequest, getRequest, rejectRequest } from "@/api";
 import type { VacationRequest } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -41,23 +41,27 @@ async function startRejecting() {
   commentField.value?.$el.focus();
 }
 
-async function decide(action: () => Promise<unknown>, message: string) {
-  if (await run(action, message)) {
+async function decide(reviewed: VacationRequest, action: () => Promise<unknown>, outcome: string) {
+  if (await run(action, `${reviewed.employeeName}'s vacation ${outcome}`)) {
     request.value = undefined;
     emit("decided");
+    return;
   }
+  // Refused because it was edited in the meantime: show the new version.
+  const latest = await getRequest(reviewed.id).catch(() => undefined);
+  if (latest && request.value && latest.updatedAt !== reviewed.updatedAt) request.value = latest;
 }
 
-function approve({ id, employeeName }: VacationRequest) {
-  return decide(() => approveRequest(id), `${employeeName}'s vacation approved`);
+function approve(reviewed: VacationRequest) {
+  return decide(reviewed, () => approveRequest(reviewed), "approved");
 }
 
-function reject({ id, employeeName }: VacationRequest) {
+function reject(reviewed: VacationRequest) {
   if (!comment.value.trim()) {
     commentError.value = "Explain why, so they know what to change.";
     return;
   }
-  return decide(() => rejectRequest(id, comment.value.trim()), `${employeeName}'s vacation rejected`);
+  return decide(reviewed, () => rejectRequest(reviewed, comment.value.trim()), "rejected");
 }
 </script>
 

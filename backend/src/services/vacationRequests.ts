@@ -19,7 +19,7 @@ interface VacationInput {
 }
 
 function toRequestDto(request: VacationRequest, holidays: ReadonlySet<IsoDate>) {
-  const { id, userId, startDate, endDate, reason, status, decisionComment, decidedAt, createdAt } = request;
+  const { id, userId, startDate, endDate, reason, status, decisionComment, decidedAt } = request;
   return {
     id,
     userId,
@@ -32,7 +32,8 @@ function toRequestDto(request: VacationRequest, holidays: ReadonlySet<IsoDate>) 
     decisionComment,
     decidedBy: request.decidedBy && fullName(request.decidedBy),
     decidedAt,
-    createdAt,
+    createdAt: request.createdAt,
+    updatedAt: request.updatedAt,
   };
 }
 
@@ -183,11 +184,15 @@ export async function listOwnRequests(userId: string, status?: RequestStatus) {
 // Validator
 // ---------------------------------------------------------------------------
 
-/** Rules 5 and 6. The role itself is checked in the input parser. */
+/**
+ * Rules 5 and 6. The role itself is checked in the input parser. `seenAt` is the updatedAt of the
+ * version the validator read: the owner can still edit a pending request in the meantime.
+ */
 export async function decideRequest(
   validatorId: string,
   id: string,
   decision: RequestStatus.Approved | RequestStatus.Rejected,
+  seenAt: string,
   comment: string | null = null,
 ) {
   if (decision === RequestStatus.Rejected && !comment) {
@@ -199,6 +204,9 @@ export async function decideRequest(
       throw conflict("OWN_REQUEST", "You cannot decide on your own request.");
     }
     assertPending(request);
+    if (request.updatedAt.getTime() !== Date.parse(seenAt)) {
+      throw conflict("REQUEST_CHANGED", "This request was edited in the meantime. Check it again first.");
+    }
     request.decisionComment = comment;
     request.decidedById = validatorId;
     request.decidedAt = new Date();

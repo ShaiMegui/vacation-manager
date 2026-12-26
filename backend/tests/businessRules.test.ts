@@ -240,6 +240,24 @@ describe("rule 6: only validators decide, and never on their own request", () =>
   });
 });
 
+describe("a decision applies to what the validator saw", () => {
+  it.each([
+    ["approve", {}],
+    ["reject", { comment: "Release week" }],
+  ])("refuses to %s a request edited in the meantime", async (decision, extra) => {
+    const seen = await submit(noa, "2027-04-11", "2027-04-12");
+    await edit(noa, seen.id, { endDate: "2027-06-30" });
+    const decide = (updatedAt?: string) =>
+      call("POST", `/vacation-requests/${seen.id}/${decision}`, { as: validator, body: { updatedAt, ...extra } });
+
+    expectError(await decide(seen.updatedAt), 409, "REQUEST_CHANGED");
+    expectError(await decide(), 400, "VALIDATION_ERROR");
+    const { body } = await call("GET", `/vacation-requests/${seen.id}`, { as: validator });
+    expect(body.status).toBe("PENDING");
+    expect((await decide(body.updatedAt)).status).toBe(200);
+  });
+});
+
 describe("rule 7: a request contains at least one working day", () => {
   it("refuses a weekend", async () => {
     // Friday and Saturday

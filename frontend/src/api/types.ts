@@ -25,6 +25,7 @@ export interface VacationRequest {
   decidedBy: string | null;
   decidedAt: string | null;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface VacationInput {

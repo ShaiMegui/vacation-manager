@@ -251,17 +251,20 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/Id' }
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               type: object
+              required: [updatedAt]
               properties:
+                updatedAt: { $ref: '#/components/schemas/SeenVersion' }
                 comment: { type: string, nullable: true }
       responses:
         '200': { description: The approved request }
         '403': { $ref: '#/components/responses/Error' }
         '409':
-          description: NOT_PENDING or OWN_REQUEST
+          description: NOT_PENDING, OWN_REQUEST or REQUEST_CHANGED
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -280,14 +283,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [comment]
+              required: [updatedAt, comment]
               properties:
+                updatedAt: { $ref: '#/components/schemas/SeenVersion' }
                 comment: { type: string }
       responses:
         '200': { description: The rejected request }
         '403': { $ref: '#/components/responses/Error' }
         '409':
-          description: COMMENT_REQUIRED, NOT_PENDING or OWN_REQUEST
+          description: COMMENT_REQUIRED, NOT_PENDING, OWN_REQUEST or REQUEST_CHANGED
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -401,6 +405,11 @@ components:
         decidedBy: { type: string, nullable: true }
         decidedAt: { type: string, format: date-time, nullable: true }
         createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    SeenVersion:
+      type: string
+      format: date-time
+      description: The updatedAt of the request as it was read, to refuse one edited since
     Balance:
       type: object
       properties:
