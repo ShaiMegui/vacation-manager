@@ -25,7 +25,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   await connectDatabase();
   await dataSource.query(
-    "TRUNCATE users, vacation_requests, request_status_history, notifications, holidays CASCADE",
+    "TRUNCATE users, vacation_requests, request_status_history, notifications, holidays, sign_in_attempts CASCADE",
   );
 });
 
