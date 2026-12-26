@@ -15,6 +15,8 @@ types.setTypeParser(types.builtins.DATE, (value) => value);
 export const dataSource = new DataSource({
   type: "postgres",
   url: config.databaseUrl,
+  // Encrypted, with the server's certificate checked, as soon as the data leaves this machine.
+  ssl: !config.isLocalDatabase,
   entities: [User, VacationRequest, RequestStatusHistory, Notification, Holiday],
   migrations: [InitialSchema1798199823714],
   uuidExtension: "pgcrypto",

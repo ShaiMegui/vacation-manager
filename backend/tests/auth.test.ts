@@ -1,6 +1,7 @@
 import { hash } from "bcryptjs";
 import { sign } from "jsonwebtoken";
 import { describe, expect, it, vi } from "vitest";
+import { config } from "../src/config";
 import { call, createUser, createValidator } from "./helpers";
 
 describe("sign in", () => {
@@ -15,7 +16,7 @@ describe("sign in", () => {
     expect(body.user.email).toBe("noa@example.com");
     expect(Object.keys(body.user).sort()).toEqual(["email", "firstName", "id", "lastName", "role"]);
     const cookie = String(headers["Set-Cookie"]);
-    expect(cookie).toMatch(/^session=.+; HttpOnly; SameSite=Strict; Path=\/; Max-Age=28800$/);
+    expect(cookie).toMatch(/^session=.+; HttpOnly; SameSite=Strict; Path=\/; Max-Age=28800; Secure$/);
     const token = cookie.split(";")[0].replace("session=", "");
     expect(JSON.stringify(body)).not.toContain(token);
 
@@ -42,9 +43,16 @@ describe("sign in", () => {
     expect(body.error.code).toBe("VALIDATION_ERROR");
   });
 
+  it("only sends the cookie over HTTPS, except in development", async () => {
+    config.isDevelopment = true;
+    const { headers } = await call("POST", "/auth/logout", { body: {} });
+    config.isDevelopment = false;
+    expect(headers["Set-Cookie"]).not.toContain("Secure");
+  });
+
   it("clears the cookie on sign out", async () => {
     const { headers } = await call("POST", "/auth/logout", { body: {} });
-    expect(headers["Set-Cookie"]).toMatch(/^session=;.*Max-Age=0$/);
+    expect(headers["Set-Cookie"]).toMatch(/^session=;.*Max-Age=0; Secure$/);
   });
 });
 
