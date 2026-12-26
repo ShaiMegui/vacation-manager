@@ -11,7 +11,8 @@
     "db:revert": "node --env-file=.env -r ts-node/register ./node_modules/typeorm/cli.js migration:revert -d src/db/dataSource.ts",
     "db:generate": "node --env-file=.env -r ts-node/register ./node_modules/typeorm/cli.js migration:generate --pretty -d src/db/dataSource.ts",
     "db:seed": "node --env-file=.env -r ts-node/register src/db/seed.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+    "test": "TZ=Asia/Jerusalem vitest run && TZ=America/Los_Angeles vitest run"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
