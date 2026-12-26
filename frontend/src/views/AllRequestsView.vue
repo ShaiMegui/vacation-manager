@@ -183,5 +183,5 @@ const reviewed = ref<VacationRequest>();
     </div>
   </div>
 
-  <ReviewDialog v-model:request="reviewed" @decided="reload" />
+  <ReviewDialog v-model:request="reviewed" @changed="reload" />
 </template>

@@ -112,5 +112,5 @@ async function select(vacation: CalendarVacation) {
   </div>
 
   <VacationDialog v-model:vacation="selected" />
-  <ReviewDialog v-model:request="reviewed" @decided="reload" />
+  <ReviewDialog v-model:request="reviewed" @changed="reload" />
 </template>

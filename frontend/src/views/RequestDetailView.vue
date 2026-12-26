@@ -109,5 +109,5 @@ const reviewed = ref<VacationRequest>();
     <StatusHistory :key="request.status" :request-id="id" class="mt-8" />
   </template>
 
-  <ReviewDialog v-model:request="reviewed" @decided="reload" />
+  <ReviewDialog v-model:request="reviewed" @changed="reload" />
 </template>

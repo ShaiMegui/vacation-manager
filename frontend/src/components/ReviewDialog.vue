@@ -14,7 +14,8 @@ import StatusBadge from "./StatusBadge.vue";
 
 /** The request under review. The dialog is open as long as there is one. */
 const request = defineModel<VacationRequest>("request");
-const emit = defineEmits<{ decided: [] }>();
+/** The request was decided, or turns out to have been edited: what the page shows is outdated. */
+const emit = defineEmits<{ changed: [] }>();
 
 const { isRunning, run } = useAction();
 const isRejecting = ref(false);
@@ -44,12 +45,15 @@ async function startRejecting() {
 async function decide(reviewed: VacationRequest, action: () => Promise<unknown>, outcome: string) {
   if (await run(action, `${reviewed.employeeName}'s vacation ${outcome}`)) {
     request.value = undefined;
-    emit("decided");
+    emit("changed");
     return;
   }
   // Refused because it was edited in the meantime: show the new version.
   const latest = await getRequest(reviewed.id).catch(() => undefined);
-  if (latest && request.value && latest.updatedAt !== reviewed.updatedAt) request.value = latest;
+  if (latest && request.value && latest.updatedAt !== reviewed.updatedAt) {
+    request.value = latest;
+    emit("changed");
+  }
 }
 
 function approve(reviewed: VacationRequest) {
@@ -76,7 +80,8 @@ function reject(reviewed: VacationRequest) {
         </DialogDescription>
       </DialogHeader>
 
-      <CoverageNotice :request="request" />
+      <!-- The key loads it again when the dates change under review. -->
+      <CoverageNotice :key="request.updatedAt" :request="request" />
 
       <form v-if="isRejecting" id="reject-form" class="grid gap-2" @submit.prevent="reject(request)">
         <Label for="comment">Why are you rejecting it?</Label>
