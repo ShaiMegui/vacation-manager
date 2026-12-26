@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { dataSource } from "../src/db/dataSource";
 import { User } from "../src/entities/User";
+import { RequestStatus, VacationRequest } from "../src/entities/VacationRequest";
 import { approve, call, createUser, createValidator, reject, submit } from "./helpers";
 
 // "Today" is Sunday 4 April 2027, see setup.ts.
@@ -255,6 +257,30 @@ describe("a decision applies to what the validator saw", () => {
     const { body } = await call("GET", `/vacation-requests/${seen.id}`, { as: validator });
     expect(body.status).toBe("PENDING");
     expect((await decide(body.updatedAt)).status).toBe(200);
+  });
+});
+
+describe("limits against flooding", () => {
+  it("refuses a vacation that ends more than two years ahead", async () => {
+    expect((await create(noa, "2029-04-02", "2029-04-02")).status).toBe(201);
+    expectError(await create(noa, "2029-04-03", "2029-04-08"), 409, "TOO_FAR_AHEAD");
+    expectError(await create(noa, "9998-01-01", "9998-01-02"), 409, "TOO_FAR_AHEAD");
+  });
+
+  it("refuses more than 30 new requests a day for one user, even cancelled ones", async () => {
+    await dataSource.manager.insert(
+      VacationRequest,
+      Array.from({ length: 30 }, () => ({
+        userId: noa.id,
+        startDate: "2027-04-11",
+        endDate: "2027-04-11",
+        status: RequestStatus.Cancelled,
+      })),
+    );
+    expectError(await create(noa, "2027-05-02", "2027-05-02"), 429, "TOO_MANY_REQUESTS");
+    expect((await create(await createUser(), "2027-05-02", "2027-05-02")).status).toBe(201);
+    await dataSource.query(`UPDATE vacation_requests SET "createdAt" = now() - interval '25 hours'`);
+    expect((await create(noa, "2027-05-02", "2027-05-02")).status).toBe(201);
   });
 });
 
