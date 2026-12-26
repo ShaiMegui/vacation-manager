@@ -13,7 +13,7 @@ import { connectDatabase } from "./db/dataSource";
 import { HandlerFn, InputParserFn } from "./handlers/types";
 import { HttpError, toErrorResponse } from "./lib/errors";
 import { isClosedRoute, secureResponse } from "./lib/exposure";
-import { assertJsonWrite } from "./lib/request";
+import { assertAcceptableWrite } from "./lib/request";
 
 // CEF's loadEnv and setLambdaContext are left out on purpose: they can print environment variables,
 // secrets included, to the logs. Node reads .env in development, and Lambda sets the variables itself.
@@ -26,7 +26,7 @@ async function respond(event: LambdaEvent): Promise<APIGatewayProxyStructuredRes
   if (!route?.handler || isClosedRoute(route.handler)) {
     throw new HttpError(404, "ROUTE_NOT_FOUND", "This route does not exist.");
   }
-  assertJsonWrite(commonEvent);
+  assertAcceptableWrite(commonEvent);
 
   const handle = resolveHandlerRef(route.handler) as HandlerFn | undefined;
   if (!handle) throw new Error(`Handler "${route.handler}" not found. Run npm run codegen.`);
