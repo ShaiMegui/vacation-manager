@@ -98,7 +98,7 @@ describe("protected routes", () => {
     const user = await createUser();
     vi.setSystemTime(new Date("2027-04-03T20:00:00Z"));
     const { createSessionCookie } = await import("../src/lib/session");
-    const cookie = createSessionCookie({ userId: user.id, role: user.role }).split(";")[0];
+    const cookie = createSessionCookie(user).split(";")[0];
     vi.setSystemTime(new Date("2027-04-04T09:00:00Z"));
     const { status, body } = await call("GET", "/me", { headers: { cookie } });
     expect(status).toBe(401);
@@ -107,7 +107,7 @@ describe("protected routes", () => {
 
   it("refuses a token signed with another key", async () => {
     const user = await createUser();
-    const forged = sign({ userId: user.id, role: "VALIDATOR" }, "another-key");
+    const forged = sign({ userId: user.id, sessionVersion: user.sessionVersion }, "another-key");
     const { status } = await call("GET", "/users", { headers: { cookie: `session=${forged}` } });
     expect(status).toBe(401);
   });

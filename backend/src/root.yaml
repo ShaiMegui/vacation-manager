@@ -50,7 +50,7 @@ paths:
   /auth/logout:
     post:
       tags: [Session]
-      summary: Clear the session cookie
+      summary: Sign out on every device and clear the session cookie
       security: []
       x-handler: handlers/auth#logout
       responses:

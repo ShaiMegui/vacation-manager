@@ -31,6 +31,10 @@ export class User {
   @Column({ type: "int", default: 25 })
   annualAllowance!: number;
 
+  /** Copied into the session cookie. Raising it ends every open session of the user. */
+  @Column({ type: "int", default: 1 })
+  sessionVersion!: number;
+
   @CreateDateColumn({ type: "timestamptz" })
   createdAt!: Date;
 }

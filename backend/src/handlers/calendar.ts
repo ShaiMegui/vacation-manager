@@ -3,20 +3,21 @@ import { z } from "zod";
 import { validateQuery } from "../lib/request";
 import { requireSession, requireValidator } from "../lib/session";
 import * as calendar from "../services/calendar";
+import { Parsed } from "./types";
 
 const range = z.object({ from: z.iso.date(), to: z.iso.date() });
 
-export const parseCalendar = (event: CommonEvent) => ({
-  session: requireSession(event),
+export const parseCalendar = async (event: CommonEvent) => ({
+  session: await requireSession(event),
   ...validateQuery(event, range),
 });
 
-export const getCalendar = ({ from, to }: ReturnType<typeof parseCalendar>) => calendar.getCalendar(from, to);
+export const getCalendar = ({ from, to }: Parsed<typeof parseCalendar>) => calendar.getCalendar(from, to);
 
-export const parseCoverage = (event: CommonEvent) => ({
-  session: requireValidator(event),
+export const parseCoverage = async (event: CommonEvent) => ({
+  session: await requireValidator(event),
   ...validateQuery(event, range.extend({ excludeUserId: z.uuid().optional() })),
 });
 
-export const getCoverage = ({ from, to, excludeUserId }: ReturnType<typeof parseCoverage>) =>
+export const getCoverage = ({ from, to, excludeUserId }: Parsed<typeof parseCoverage>) =>
   calendar.getCoverage(from, to, excludeUserId);
