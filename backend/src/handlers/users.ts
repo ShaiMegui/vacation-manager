@@ -11,6 +11,7 @@ export const getMe = ({ session }: ReturnType<typeof parseMe>) => getUser(sessio
 
 const balanceQuery = z
   .object({
+    year: z.coerce.number().int().min(2000).max(2100).optional(),
     startDate: z.iso.date().optional(),
     endDate: z.iso.date().optional(),
     editedRequestId: z.uuid().optional(),
@@ -24,12 +25,13 @@ export const parseBalance = (event: CommonEvent) => ({
 
 export function getMyBalance({
   session,
+  year,
   startDate,
   endDate,
   editedRequestId,
 }: ReturnType<typeof parseBalance>) {
   const planned = startDate && endDate ? { startDate, endDate } : undefined;
-  return getBalance(session.userId, planned, editedRequestId);
+  return getBalance(session.userId, { year, planned, editedRequestId });
 }
 
 export const parseListUsers = (event: CommonEvent) => ({ session: requireValidator(event) });

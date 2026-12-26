@@ -78,6 +78,10 @@ paths:
       x-inputParser: handlers/users#parseBalance
       x-handler: handlers/users#getMyBalance
       parameters:
+        - in: query
+          name: year
+          description: Defaults to the current year. Ignored when a range is given
+          schema: { type: integer }
         - { in: query, name: startDate, schema: { type: string, format: date } }
         - { in: query, name: endDate, schema: { type: string, format: date } }
         - in: query
