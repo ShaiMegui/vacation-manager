@@ -190,7 +190,6 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/VacationRequest' }
-        '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
     patch:
       tags: [My requests]
@@ -210,7 +209,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/VacationRequest' }
-        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
         '409':
           description: NOT_PENDING, or any of the rules checked at creation
           content:
@@ -227,7 +226,7 @@ paths:
         - { $ref: '#/components/parameters/Id' }
       responses:
         '200': { description: The cancelled request }
-        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
 
   /vacation-requests/:id/history:
@@ -240,7 +239,7 @@ paths:
         - { $ref: '#/components/parameters/Id' }
       responses:
         '200': { description: 'Oldest first' }
-        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
 
   /vacation-requests/:id/approve:
     post:
@@ -437,8 +436,8 @@ components:
           items:
             type: object
             properties:
-              id: { type: string, format: uuid }
-              userId: { type: string, format: uuid }
+              id: { type: string, format: uuid, nullable: true, description: Only for the owner and validators }
+              userId: { type: string, format: uuid, nullable: true, description: Only for the owner and validators }
               employeeName: { type: string }
               startDate: { type: string, format: date }
               endDate: { type: string, format: date }

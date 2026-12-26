@@ -56,8 +56,8 @@ const labelOf = (day: IsoDate) =>
             </span>
             <span class="flex gap-0.5">
               <span
-                v-for="vacation in vacationsOn(day).slice(0, MAX_DOTS)"
-                :key="vacation.id"
+                v-for="(vacation, index) in vacationsOn(day).slice(0, MAX_DOTS)"
+                :key="index"
                 class="size-1.5 rounded-full"
                 :class="vacation.status === 'APPROVED' ? 'bg-approved' : 'border border-pending'"
               />
@@ -78,7 +78,7 @@ const labelOf = (day: IsoDate) =>
         Nobody is off this day.
       </p>
       <ul v-else class="mt-3 divide-y rounded-xl border">
-        <li v-for="vacation in selectedVacations" :key="vacation.id">
+        <li v-for="(vacation, index) in selectedVacations" :key="index">
           <button
             type="button"
             class="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"

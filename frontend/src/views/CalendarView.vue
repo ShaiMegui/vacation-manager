@@ -55,7 +55,7 @@ const reviewed = ref<VacationRequest>();
 
 /** A validator goes straight to the decision. Everyone else sees the details. */
 async function select(vacation: CalendarVacation) {
-  if (!canReview(vacation)) {
+  if (!vacation.id || !canReview(vacation)) {
     selected.value = vacation;
     return;
   }

@@ -12,7 +12,8 @@ export const parseCalendar = async (event: CommonEvent) => ({
   ...validateQuery(event, range),
 });
 
-export const getCalendar = ({ from, to }: Parsed<typeof parseCalendar>) => calendar.getCalendar(from, to);
+export const getCalendar = ({ session, from, to }: Parsed<typeof parseCalendar>) =>
+  calendar.getCalendar(session, from, to);
 
 export const parseCoverage = async (event: CommonEvent) => ({
   session: await requireValidator(event),

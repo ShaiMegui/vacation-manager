@@ -166,8 +166,8 @@ describe("rule 4: only the owner edits or cancels, and only while pending", () =
   it("refuses to edit or cancel someone else's request, even for a validator", async () => {
     const { id } = await submit(noa, "2027-04-11", "2027-04-12");
     for (const intruder of [await createUser(), validator]) {
-      expectError(await edit(intruder, id, { endDate: "2027-04-13" }), 403, "NOT_OWNER");
-      expectError(await cancel(intruder, id), 403, "NOT_OWNER");
+      expectError(await edit(intruder, id, { endDate: "2027-04-13" }), 404, "REQUEST_NOT_FOUND");
+      expectError(await cancel(intruder, id), 404, "REQUEST_NOT_FOUND");
     }
   });
 
