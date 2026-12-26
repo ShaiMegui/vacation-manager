@@ -46,6 +46,11 @@ paths:
                 properties:
                   user: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Error' }
+        '429':
+          description: TOO_MANY_ATTEMPTS, after 10 failures for the same email within 15 minutes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /auth/logout:
     post:

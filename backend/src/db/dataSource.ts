@@ -5,10 +5,12 @@ import { config } from "../config";
 import { Holiday } from "../entities/Holiday";
 import { Notification } from "../entities/Notification";
 import { RequestStatusHistory } from "../entities/RequestStatusHistory";
+import { SignInAttempts } from "../entities/SignInAttempts";
 import { User } from "../entities/User";
 import { VacationRequest } from "../entities/VacationRequest";
 import { InitialSchema1798199823714 } from "./migrations/1798199823714-InitialSchema";
 import { AddSessionVersion1798301778985 } from "./migrations/1798301778985-AddSessionVersion";
+import { AddSignInAttempts1798301823415 } from "./migrations/1798301823415-AddSignInAttempts";
 
 // By default pg turns a DATE into a JavaScript Date at local midnight, which can shift the day.
 types.setTypeParser(types.builtins.DATE, (value) => value);
@@ -18,10 +20,11 @@ export const dataSource = new DataSource({
   url: config.databaseUrl,
   // Encrypted, with the server's certificate checked, as soon as the data leaves this machine.
   ssl: !config.isLocalDatabase,
-  entities: [User, VacationRequest, RequestStatusHistory, Notification, Holiday],
+  entities: [User, VacationRequest, RequestStatusHistory, Notification, Holiday, SignInAttempts],
   migrations: [
     InitialSchema1798199823714,
     AddSessionVersion1798301778985,
+    AddSignInAttempts1798301823415,
   ],
   uuidExtension: "pgcrypto",
   installExtensions: false,

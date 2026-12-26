@@ -1,5 +1,7 @@
 import { compare } from "bcryptjs";
+import { LessThanOrEqual } from "typeorm";
 import { dataSource } from "../db/dataSource";
+import { SignInAttempts } from "../entities/SignInAttempts";
 import { fullName, User } from "../entities/User";
 import { HttpError } from "../lib/errors";
 
@@ -14,7 +16,31 @@ export const toUserDto = ({ id, email, firstName, lastName, role }: User) => ({
   role,
 });
 
+const MAX_ATTEMPTS = 10;
+const ATTEMPTS_WINDOW = 15 * 60 * 1000;
+
+/**
+ * Counted before the password is checked, so simultaneous attempts cannot slip past the limit.
+ *
+ * shortcut: the limit is per email, because CEF's local server does not pass the caller's address.
+ * Add one per address, at the gateway, before opening the API to the internet.
+ */
+async function countAttempt(email: string): Promise<void> {
+  const now = new Date();
+  await dataSource.manager.delete(SignInAttempts, { expiresAt: LessThanOrEqual(now) });
+  const [{ count }] = await dataSource.query<[{ count: number }]>(
+    `INSERT INTO sign_in_attempts (email, count, "expiresAt") VALUES ($1, 1, $2)
+     ON CONFLICT (email) DO UPDATE SET count = sign_in_attempts.count + 1
+     RETURNING count`,
+    [email, new Date(now.getTime() + ATTEMPTS_WINDOW)],
+  );
+  if (count > MAX_ATTEMPTS) {
+    throw new HttpError(429, "TOO_MANY_ATTEMPTS", "Too many attempts. Try again in 15 minutes.");
+  }
+}
+
 export async function signIn(email: string, password: string) {
+  await countAttempt(email);
   const user = await dataSource.manager
     .createQueryBuilder(User, "user")
     .addSelect("user.passwordHash")
@@ -22,6 +48,7 @@ export async function signIn(email: string, password: string) {
     .getOne();
   const isValid = await compare(password, user?.passwordHash ?? UNKNOWN_USER_HASH);
   if (!user || !isValid) throw new HttpError(401, "INVALID_CREDENTIALS", "Wrong email or password.");
+  await dataSource.manager.delete(SignInAttempts, { email });
   return user;
 }
 

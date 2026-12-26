@@ -100,7 +100,7 @@ async function seed(): Promise<void> {
 
   await db.transaction(async (manager) => {
     await manager.query(
-      "TRUNCATE users, vacation_requests, request_status_history, notifications, holidays CASCADE",
+      "TRUNCATE users, vacation_requests, request_status_history, notifications, holidays, sign_in_attempts CASCADE",
     );
     await manager.insert(Holiday, HOLIDAYS);
 
