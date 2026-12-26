@@ -8,7 +8,7 @@ defineEmits<{ retry: [] }>();
 </script>
 
 <template>
-  <Empty role="alert" class="border py-14">
+  <Empty role="alert" class="panel py-14">
     <EmptyHeader>
       <EmptyMedia variant="icon"><TriangleAlert aria-hidden="true" /></EmptyMedia>
       <EmptyTitle>{{ title }}</EmptyTitle>

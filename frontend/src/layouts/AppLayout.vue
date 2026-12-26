@@ -33,20 +33,20 @@ watch(
     </a>
     <AppSidebar />
     <SidebarInset id="content" tabindex="-1" class="min-w-0 outline-none">
-      <header class="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-background px-3 md:hidden">
-        <SidebarTrigger class="size-10" />
-        <span class="font-semibold">Vacation manager</span>
-        <Button variant="ghost" size="icon" as-child class="relative ml-auto size-10">
+      <header class="sticky top-0 z-20 flex h-14 items-center gap-2 bg-sidebar px-3 text-white md:hidden">
+        <SidebarTrigger class="size-10 hover:bg-white/10 hover:text-white" />
+        <span class="font-heading text-lg font-bold">Vacation manager</span>
+        <Button variant="ghost" size="icon" as-child class="relative ml-auto size-10 hover:bg-white/10 hover:text-white">
           <RouterLink
             :to="{ name: 'notifications' }"
             :aria-label="unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'"
           >
             <Bell aria-hidden="true" />
-            <span v-if="unreadCount" class="absolute top-2 right-2 size-2.5 rounded-full bg-primary ring-2 ring-background" />
+            <span v-if="unreadCount" class="absolute top-2 right-2 size-2.5 rounded-full bg-sun ring-2 ring-sidebar" />
           </RouterLink>
         </Button>
       </header>
-      <div class="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10">
+      <div class="mx-auto w-full max-w-6xl px-4 py-5 md:px-8 md:py-8">
         <RouterView />
       </div>
     </SidebarInset>

@@ -5,5 +5,5 @@ import "vue-sonner/style.css";
 
 <template>
   <RouterView />
-  <Toaster position="top-center" />
+  <Toaster position="top-center" rich-colors />
 </template>
