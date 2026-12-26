@@ -64,6 +64,19 @@ export interface TeamCalendar {
   vacations: CalendarVacation[];
 }
 
+/** Colleagues off, or asking to be, on the dates of a request. */
+export interface Coverage {
+  peopleAway: number;
+  vacations: {
+    id: string;
+    employeeName: string;
+    startDate: IsoDate;
+    endDate: IsoDate;
+    status: "PENDING" | "APPROVED";
+    sharedWorkingDays: number;
+  }[];
+}
+
 export interface HistoryEntry {
   id: string;
   /** Null for the first entry, when the request was made. */
