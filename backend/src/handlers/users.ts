@@ -3,6 +3,7 @@ import { z } from "zod";
 import { validateQuery } from "../lib/request";
 import { requireSession, requireValidator } from "../lib/session";
 import { getBalance } from "../services/balance";
+import { findBestDates } from "../services/bestDates";
 import { getUser, listUsers as findUsers } from "../services/users";
 import { Parsed } from "./types";
 
@@ -34,6 +35,10 @@ export function getMyBalance({
   const planned = startDate && endDate ? { startDate, endDate } : undefined;
   return getBalance(session.userId, { year, planned, editedRequestId });
 }
+
+export const getBestDates = async ({ session }: Parsed<typeof parseMe>) => ({
+  items: await findBestDates(session.userId),
+});
 
 export const parseListUsers = async (event: CommonEvent) => ({ session: await requireValidator(event) });
 

@@ -20,6 +20,10 @@ export function addDays(date: IsoDate, days: number): IsoDate {
   return result.toISOString().slice(0, 10);
 }
 
+/** Calendar days between two dates, both included. */
+export const countDays = (from: IsoDate, to: IsoDate): number =>
+  (toUtc(to).getTime() - toUtc(from).getTime()) / (24 * 60 * 60 * 1000) + 1;
+
 /** 0 is Sunday, 6 is Saturday. */
 export const weekday = (date: IsoDate): number => toUtc(date).getUTCDay();
 

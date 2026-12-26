@@ -22,6 +22,7 @@ export class HandlerRegistry {
 			"handlers/notifications#markRead": __cef_handlers_notifications.markRead,
 			"handlers/notifications#parseList": __cef_handlers_notifications.parseList,
 			"handlers/notifications#parseMarkRead": __cef_handlers_notifications.parseMarkRead,
+			"handlers/users#getBestDates": __cef_handlers_users.getBestDates,
 			"handlers/users#getMe": __cef_handlers_users.getMe,
 			"handlers/users#getMyBalance": __cef_handlers_users.getMyBalance,
 			"handlers/users#listUsers": __cef_handlers_users.listUsers,
