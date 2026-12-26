@@ -6,8 +6,9 @@ import { clearSessionCookie, createSessionCookie } from "../lib/session";
 import { signIn } from "../services/users";
 
 const credentials = z.object({
-  email: z.string().trim().toLowerCase().min(1, "Enter your email"),
-  password: z.string().min(1, "Enter your password"),
+  email: z.string().trim().toLowerCase().min(1, "Enter your email").max(254),
+  // bcrypt ignores everything after 72 bytes.
+  password: z.string().min(1, "Enter your password").max(72),
 });
 
 export const parseLogin = (event: CommonEvent) => validateBody(event, credentials);
