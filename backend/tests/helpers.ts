@@ -16,7 +16,7 @@ export async function call(
   path: string,
   { as, body, query = {}, headers }: CallOptions = {},
 ) {
-  const cookie = as && createSessionCookie({ userId: as.id, role: as.role }).split(";")[0];
+  const cookie = as && createSessionCookie(as).split(";")[0];
   const response = await handler({
     method,
     path,

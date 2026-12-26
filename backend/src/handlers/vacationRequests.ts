@@ -5,6 +5,7 @@ import { RequestStatus } from "../entities/VacationRequest";
 import { validateBody, validateId, validateQuery } from "../lib/request";
 import { requireSession, requireValidator } from "../lib/session";
 import * as requests from "../services/vacationRequests";
+import { Parsed } from "./types";
 
 /** An empty text means no text. */
 const optionalText = z
@@ -20,46 +21,46 @@ const status = z.enum(RequestStatus).optional();
 
 // --- Requester -------------------------------------------------------------
 
-export const parseCreate = (event: CommonEvent) => ({
-  session: requireSession(event),
+export const parseCreate = async (event: CommonEvent) => ({
+  session: await requireSession(event),
   vacation: validateBody(event, vacation),
 });
 
-export async function createRequest({ session, vacation }: ReturnType<typeof parseCreate>) {
+export async function createRequest({ session, vacation }: Parsed<typeof parseCreate>) {
   return new Response(201, await requests.createRequest(session.userId, vacation));
 }
 
-export const parseListMine = (event: CommonEvent) => ({
-  session: requireSession(event),
+export const parseListMine = async (event: CommonEvent) => ({
+  session: await requireSession(event),
   ...validateQuery(event, z.object({ status })),
 });
 
-export const listMine = async ({ session, status }: ReturnType<typeof parseListMine>) => ({
+export const listMine = async ({ session, status }: Parsed<typeof parseListMine>) => ({
   items: await requests.listOwnRequests(session.userId, status),
 });
 
-export const parseRequestId = (event: CommonEvent) => ({
-  session: requireSession(event),
+export const parseRequestId = async (event: CommonEvent) => ({
+  session: await requireSession(event),
   id: validateId(event),
 });
 
-export const getRequest = ({ session, id }: ReturnType<typeof parseRequestId>) =>
+export const getRequest = ({ session, id }: Parsed<typeof parseRequestId>) =>
   requests.getRequest(session, id);
 
-export const getHistory = async ({ session, id }: ReturnType<typeof parseRequestId>) => ({
+export const getHistory = async ({ session, id }: Parsed<typeof parseRequestId>) => ({
   items: await requests.getRequestHistory(session, id),
 });
 
-export const cancelRequest = ({ session, id }: ReturnType<typeof parseRequestId>) =>
+export const cancelRequest = ({ session, id }: Parsed<typeof parseRequestId>) =>
   requests.cancelRequest(session.userId, id);
 
-export const parseUpdate = (event: CommonEvent) => ({
-  session: requireSession(event),
+export const parseUpdate = async (event: CommonEvent) => ({
+  session: await requireSession(event),
   id: validateId(event),
   changes: validateBody(event, vacation.partial()),
 });
 
-export const updateRequest = ({ session, id, changes }: ReturnType<typeof parseUpdate>) =>
+export const updateRequest = ({ session, id, changes }: Parsed<typeof parseUpdate>) =>
   requests.updateRequest(session.userId, id, changes);
 
 // --- Validator -------------------------------------------------------------
@@ -71,22 +72,22 @@ const listQuery = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(10),
 });
 
-export const parseListAll = (event: CommonEvent) => ({
-  session: requireValidator(event),
+export const parseListAll = async (event: CommonEvent) => ({
+  session: await requireValidator(event),
   filters: validateQuery(event, listQuery),
 });
 
-export const listAll = ({ filters }: ReturnType<typeof parseListAll>) => requests.listAllRequests(filters);
+export const listAll = ({ filters }: Parsed<typeof parseListAll>) => requests.listAllRequests(filters);
 
-export const parseDecision = (event: CommonEvent) => ({
-  session: requireValidator(event),
+export const parseDecision = async (event: CommonEvent) => ({
+  session: await requireValidator(event),
   id: validateId(event),
   // Optional here even for a rejection: requiring it is a business rule, enforced by the service.
   ...validateBody(event, z.object({ comment: optionalText })),
 });
 
-export const approveRequest = ({ session, id, comment }: ReturnType<typeof parseDecision>) =>
+export const approveRequest = ({ session, id, comment }: Parsed<typeof parseDecision>) =>
   requests.decideRequest(session.userId, id, RequestStatus.Approved, comment);
 
-export const rejectRequest = ({ session, id, comment }: ReturnType<typeof parseDecision>) =>
+export const rejectRequest = ({ session, id, comment }: Parsed<typeof parseDecision>) =>
   requests.decideRequest(session.userId, id, RequestStatus.Rejected, comment);

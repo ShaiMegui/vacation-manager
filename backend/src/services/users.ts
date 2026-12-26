@@ -6,7 +6,7 @@ import { HttpError } from "../lib/errors";
 // Compared against when the email is unknown, so both failures take the same time.
 const UNKNOWN_USER_HASH = "$2b$10$e1l14PduGF/nH9qUWXaBne7ZsvTfwWavCmcFcFqC42IP28TWRwAf2";
 
-const toUserDto = ({ id, email, firstName, lastName, role }: User) => ({
+export const toUserDto = ({ id, email, firstName, lastName, role }: User) => ({
   id,
   email,
   firstName,
@@ -22,7 +22,7 @@ export async function signIn(email: string, password: string) {
     .getOne();
   const isValid = await compare(password, user?.passwordHash ?? UNKNOWN_USER_HASH);
   if (!user || !isValid) throw new HttpError(401, "INVALID_CREDENTIALS", "Wrong email or password.");
-  return toUserDto(user);
+  return user;
 }
 
 export async function getUser(id: string) {

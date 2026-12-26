@@ -4,10 +4,11 @@ import { validateQuery } from "../lib/request";
 import { requireSession, requireValidator } from "../lib/session";
 import { getBalance } from "../services/balance";
 import { getUser, listUsers as findUsers } from "../services/users";
+import { Parsed } from "./types";
 
-export const parseMe = (event: CommonEvent) => ({ session: requireSession(event) });
+export const parseMe = async (event: CommonEvent) => ({ session: await requireSession(event) });
 
-export const getMe = ({ session }: ReturnType<typeof parseMe>) => getUser(session.userId);
+export const getMe = ({ session }: Parsed<typeof parseMe>) => getUser(session.userId);
 
 const balanceQuery = z
   .object({
@@ -18,8 +19,8 @@ const balanceQuery = z
   })
   .refine((query) => !query.startDate === !query.endDate, "Send startDate and endDate together");
 
-export const parseBalance = (event: CommonEvent) => ({
-  session: requireSession(event),
+export const parseBalance = async (event: CommonEvent) => ({
+  session: await requireSession(event),
   ...validateQuery(event, balanceQuery),
 });
 
@@ -29,11 +30,11 @@ export function getMyBalance({
   startDate,
   endDate,
   editedRequestId,
-}: ReturnType<typeof parseBalance>) {
+}: Parsed<typeof parseBalance>) {
   const planned = startDate && endDate ? { startDate, endDate } : undefined;
   return getBalance(session.userId, { year, planned, editedRequestId });
 }
 
-export const parseListUsers = (event: CommonEvent) => ({ session: requireValidator(event) });
+export const parseListUsers = async (event: CommonEvent) => ({ session: await requireValidator(event) });
 
 export const listUsers = async () => ({ items: await findUsers() });
