@@ -42,10 +42,12 @@ export const updateRequest = async (id: string, input: VacationInput) =>
 
 export const cancelRequest = (id: string) => http.post(`/vacation-requests/${id}/cancel`);
 
-export const approveRequest = (id: string) => http.post(`/vacation-requests/${id}/approve`);
+// updatedAt tells which version was read: the API refuses to decide on a request edited since.
+export const approveRequest = ({ id, updatedAt }: VacationRequest) =>
+  http.post(`/vacation-requests/${id}/approve`, { updatedAt });
 
-export const rejectRequest = (id: string, comment: string) =>
-  http.post(`/vacation-requests/${id}/reject`, { comment });
+export const rejectRequest = ({ id, updatedAt }: VacationRequest, comment: string) =>
+  http.post(`/vacation-requests/${id}/reject`, { updatedAt, comment });
 
 export interface RequestFilters {
   status?: RequestStatus;

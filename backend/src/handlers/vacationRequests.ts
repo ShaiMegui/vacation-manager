@@ -82,12 +82,12 @@ export const listAll = ({ filters }: Parsed<typeof parseListAll>) => requests.li
 export const parseDecision = async (event: CommonEvent) => ({
   session: await requireValidator(event),
   id: validateId(event),
-  // Optional here even for a rejection: requiring it is a business rule, enforced by the service.
-  ...validateBody(event, z.object({ comment: optionalText })),
+  // The comment is optional here even for a rejection: requiring it is a business rule, enforced by the service.
+  ...validateBody(event, z.object({ comment: optionalText, updatedAt: z.iso.datetime() })),
 });
 
-export const approveRequest = ({ session, id, comment }: Parsed<typeof parseDecision>) =>
-  requests.decideRequest(session.userId, id, RequestStatus.Approved, comment);
+export const approveRequest = ({ session, id, updatedAt, comment }: Parsed<typeof parseDecision>) =>
+  requests.decideRequest(session.userId, id, RequestStatus.Approved, updatedAt, comment);
 
-export const rejectRequest = ({ session, id, comment }: Parsed<typeof parseDecision>) =>
-  requests.decideRequest(session.userId, id, RequestStatus.Rejected, comment);
+export const rejectRequest = ({ session, id, updatedAt, comment }: Parsed<typeof parseDecision>) =>
+  requests.decideRequest(session.userId, id, RequestStatus.Rejected, updatedAt, comment);
