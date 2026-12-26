@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { ChevronRight } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import type { CalendarVacation, IsoDate, TeamCalendar } from "@/api/types";
-import { formatDate, formatRange, weekdayOf } from "@/lib/dates";
-import StatusBadge from "./StatusBadge.vue";
+import { formatDate, weekdayOf } from "@/lib/dates";
+import VacationList from "./VacationList.vue";
 
 /** The month on a phone: a small grid to pick a day, then who is off that day. */
 const props = defineProps<{ month: string; weeks: IsoDate[][]; calendar: TeamCalendar }>();
@@ -77,22 +76,7 @@ const labelOf = (day: IsoDate) =>
       <p v-if="selectedVacations.length === 0" class="mt-3 rounded-xl border border-dashed py-8 text-center text-muted-foreground">
         Nobody is off this day.
       </p>
-      <ul v-else class="mt-3 divide-y rounded-xl border">
-        <li v-for="(vacation, index) in selectedVacations" :key="index">
-          <button
-            type="button"
-            class="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            @click="$emit('select', vacation)"
-          >
-            <span class="min-w-0 flex-1">
-              <span class="block truncate font-medium">{{ vacation.employeeName }}</span>
-              <span class="text-sm text-muted-foreground">{{ formatRange(vacation.startDate, vacation.endDate) }}</span>
-            </span>
-            <StatusBadge :status="vacation.status" />
-            <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </button>
-        </li>
-      </ul>
+      <VacationList v-else class="mt-3" :vacations="selectedVacations" @select="$emit('select', $event)" />
     </section>
   </div>
 </template>
