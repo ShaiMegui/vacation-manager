@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarCheck, CalendarDays, ChevronsUpDown, Inbox, LogOut, Palmtree } from "@lucide/vue";
+import { Bell, CalendarCheck, CalendarDays, ChevronsUpDown, Inbox, LogOut, Palmtree } from "@lucide/vue";
 import { computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -11,6 +11,7 @@ import {
   SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
@@ -29,9 +30,10 @@ const user = computed(() => store.state.user);
 const fullName = computed(() => (user.value ? `${user.value.firstName} ${user.value.lastName}` : ""));
 
 const links = computed(() => [
-  ...(store.getters.isValidator ? [{ name: "all-requests", label: "All requests", icon: Inbox }] : []),
-  { name: "my-vacations", label: "My vacations", icon: Palmtree },
-  { name: "calendar", label: "Team calendar", icon: CalendarDays },
+  ...(store.getters.isValidator ? [{ name: "all-requests", label: "All requests", icon: Inbox, badge: 0 }] : []),
+  { name: "my-vacations", label: "My vacations", icon: Palmtree, badge: 0 },
+  { name: "calendar", label: "Team calendar", icon: CalendarDays, badge: 0 },
+  { name: "notifications", label: "Notifications", icon: Bell, badge: store.state.unreadCount },
 ]);
 
 // On a phone the menu covers the page: close it once a page is chosen.
@@ -65,6 +67,12 @@ async function signOut() {
                     <span>{{ link.label }}</span>
                   </RouterLink>
                 </SidebarMenuButton>
+                <SidebarMenuBadge
+                  v-if="link.badge"
+                  class="top-1/2! right-2 -translate-y-1/2 rounded-full bg-primary px-1.5 text-primary-foreground!"
+                >
+                  {{ link.badge }}<span class="sr-only"> unread</span>
+                </SidebarMenuBadge>
               </SidebarMenuItem>
             </SidebarMenu>
           </nav>

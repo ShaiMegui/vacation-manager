@@ -4,6 +4,7 @@ import type {
   Coverage,
   HistoryEntry,
   IsoDate,
+  NotificationItem,
   Page,
   PlannedBalance,
   RequestStatus,
@@ -66,3 +67,8 @@ export const getCoverage = async (from: IsoDate, to: IsoDate, excludeUserId: str
 
 export const getHistory = async (requestId: string) =>
   (await http.get<{ items: HistoryEntry[] }>(`/vacation-requests/${requestId}/history`)).data.items;
+
+export const getNotifications = async () =>
+  (await http.get<{ unreadCount: number; items: NotificationItem[] }>("/notifications")).data;
+
+export const markNotificationRead = (id: string) => http.post(`/notifications/${id}/read`);

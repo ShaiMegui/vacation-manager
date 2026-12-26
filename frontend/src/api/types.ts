@@ -87,6 +87,17 @@ export interface HistoryEntry {
   createdAt: string;
 }
 
+export interface NotificationItem {
+  id: string;
+  type: "REQUEST_APPROVED" | "REQUEST_REJECTED";
+  readAt: string | null;
+  createdAt: string;
+  requestId: string;
+  startDate: IsoDate;
+  endDate: IsoDate;
+  comment: string | null;
+}
+
 export interface Page<T> {
   items: T[];
   total: number;

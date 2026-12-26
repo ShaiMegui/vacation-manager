@@ -45,6 +45,12 @@ export const router = createRouter({
           meta: { title: "Team calendar" },
         },
         {
+          path: "notifications",
+          name: "notifications",
+          component: () => import("@/views/NotificationsView.vue"),
+          meta: { title: "Notifications" },
+        },
+        {
           path: "requests",
           name: "all-requests",
           component: () => import("@/views/AllRequestsView.vue"),
