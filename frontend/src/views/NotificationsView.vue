@@ -28,12 +28,12 @@ async function markRead(notification: NotificationItem) {
   <PageHeader title="Notifications" description="Decisions on your vacation requests." />
 
   <div v-if="isLoading" role="status" aria-label="Loading your notifications" class="grid gap-3">
-    <Skeleton v-for="row in 3" :key="row" class="h-20" />
+    <Skeleton v-for="row in 3" :key="row" class="h-20 rounded-2xl" />
   </div>
 
   <LoadError v-else-if="error" title="Your notifications could not be loaded" :message="error" @retry="reload" />
 
-  <Empty v-else-if="data?.items.length === 0" class="border py-16">
+  <Empty v-else-if="data?.items.length === 0" class="panel py-16">
     <EmptyHeader>
       <EmptyMedia variant="icon"><BellOff aria-hidden="true" /></EmptyMedia>
       <EmptyTitle>No notifications yet</EmptyTitle>
@@ -41,17 +41,17 @@ async function markRead(notification: NotificationItem) {
     </EmptyHeader>
   </Empty>
 
-  <ul v-else-if="data" class="divide-y rounded-xl border">
+  <ul v-else-if="data" class="grid gap-3">
     <li
       v-for="notification in data.items"
       :key="notification.id"
-      class="relative flex gap-4 px-4 py-4 transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/50 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 md:px-5"
+      class="panel relative flex gap-4 p-4 transition-[translate,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lifted has-focus-visible:ring-3 has-focus-visible:ring-ring motion-reduce:transition-none md:p-5"
     >
       <span
-        class="flex size-9 shrink-0 items-center justify-center rounded-full"
+        class="flex size-11 shrink-0 items-center justify-center rounded-xl"
         :class="statusOf(notification).classes"
       >
-        <component :is="statusOf(notification).icon" class="size-4.5" aria-hidden="true" />
+        <component :is="statusOf(notification).icon" class="size-5.5" aria-hidden="true" />
       </span>
       <div class="min-w-0 flex-1">
         <RouterLink
@@ -66,7 +66,7 @@ async function markRead(notification: NotificationItem) {
         <p v-if="notification.comment" class="mt-0.5 max-w-prose text-muted-foreground">{{ notification.comment }}</p>
         <p class="mt-1 text-sm text-muted-foreground">{{ formatMoment(notification.createdAt) }}</p>
       </div>
-      <span v-if="!notification.readAt" class="mt-2 size-2.5 shrink-0 rounded-full bg-primary">
+      <span v-if="!notification.readAt" class="mt-2 size-2.5 shrink-0 rounded-full bg-sun ring-4 ring-sun/25">
         <span class="sr-only">Unread</span>
       </span>
     </li>
