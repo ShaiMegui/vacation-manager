@@ -10,7 +10,7 @@ export const alertVariants = cva('grid gap-0.5 rounded-lg border px-2.5 py-2 tex
   variants: {
     variant: {
       default: 'bg-card text-card-foreground',
-      destructive: 'text-destructive bg-card *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current',
+      destructive: 'border-transparent bg-rejected-soft px-3.5 py-3 text-rejected *:data-[slot=alert-description]:text-rejected *:[svg]:text-current',
     },
   },
   defaultVariants: {
