@@ -1,0 +1,63 @@
+import { In, LessThanOrEqual, MoreThanOrEqual, Not } from "typeorm";
+import { config } from "../config";
+import { dataSource } from "../db/dataSource";
+import { fullName } from "../entities/User";
+import { VacationRequest } from "../entities/VacationRequest";
+import { assertRange, earlierOf, IsoDate, laterOf, today } from "../lib/dates";
+import { ACTIVE_STATUSES } from "./vacationRequests";
+import { countWorkingDays, listHolidays, loadHolidayDates } from "./workingDays";
+
+/** Pending and approved vacations that touch the range, even if they start before or end after it. */
+function findVacations(from: IsoDate, to: IsoDate, excludedUserId?: string): Promise<VacationRequest[]> {
+  assertRange(from, to);
+  return dataSource.manager.find(VacationRequest, {
+    where: {
+      status: In(ACTIVE_STATUSES),
+      startDate: LessThanOrEqual(to),
+      endDate: MoreThanOrEqual(from),
+      ...(excludedUserId && { userId: Not(excludedUserId) }),
+    },
+    relations: { user: true },
+    order: { startDate: "ASC", id: "ASC" },
+  });
+}
+
+/** The whole team sees this, so it carries neither the reason nor the decision comment. */
+export async function getCalendar(from: IsoDate, to: IsoDate) {
+  const vacations = await findVacations(from, to);
+  const holidays = await listHolidays();
+  const holidayDates = new Set(holidays.map((holiday) => holiday.date));
+  return {
+    today: today(),
+    weekendDays: config.weekendDays,
+    holidays: holidays
+      .filter(({ date }) => date >= from && date <= to)
+      .map(({ date, label }) => ({ date, label })),
+    vacations: vacations.map(({ id, userId, user, startDate, endDate, status }) => ({
+      id,
+      userId,
+      employeeName: fullName(user),
+      startDate,
+      endDate,
+      workingDays: countWorkingDays(startDate, endDate, holidayDates),
+      status,
+    })),
+  };
+}
+
+/** Who is already away in the window, and for how many working days of it. */
+export async function getCoverage(from: IsoDate, to: IsoDate, excludedUserId?: string) {
+  const vacations = await findVacations(from, to, excludedUserId);
+  const holidays = await loadHolidayDates();
+  return {
+    peopleAway: new Set(vacations.map((vacation) => vacation.userId)).size,
+    vacations: vacations.map(({ id, user, startDate, endDate, status }) => ({
+      id,
+      employeeName: fullName(user),
+      startDate,
+      endDate,
+      status,
+      sharedWorkingDays: countWorkingDays(laterOf(startDate, from), earlierOf(endDate, to), holidays),
+    })),
+  };
+}
