@@ -1,18 +1,16 @@
 <script setup lang="ts">
-import { Compass } from "@lucide/vue";
+import SeaScene from "@/components/SeaScene.vue";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { SUNSET } from "@/lib/skies";
 </script>
 
 <template>
-  <Empty class="py-24">
-    <EmptyHeader>
-      <EmptyMedia variant="icon"><Compass aria-hidden="true" /></EmptyMedia>
-      <EmptyTitle>Page not found</EmptyTitle>
-      <EmptyDescription>This address does not lead anywhere. It may have changed.</EmptyDescription>
-    </EmptyHeader>
-    <EmptyContent>
-      <Button as-child><RouterLink to="/">Back to my requests</RouterLink></Button>
-    </EmptyContent>
-  </Empty>
+  <section class="relative isolate flex min-h-[70svh] flex-col items-center overflow-hidden rounded-3xl px-6 pt-16 text-center text-white shadow-lifted [--sea:9rem]">
+    <SeaScene :sky="SUNSET" :sun="{ x: 50, y: 12 }" class="-z-10 [&_.birds]:hidden" />
+    <h1 class="text-4xl font-bold tracking-tight md:text-6xl">Page not found</h1>
+    <p class="mt-3 text-white/90">This address does not lead anywhere. It may have changed.</p>
+    <Button as-child size="lg" class="mt-6 bg-sun font-semibold text-sun-foreground hover:bg-white!">
+      <RouterLink to="/">Go to the home page</RouterLink>
+    </Button>
+  </section>
 </template>
