@@ -288,7 +288,7 @@ paths:
         '200': { description: The approved request }
         '403': { $ref: '#/components/responses/Error' }
         '409':
-          description: NOT_PENDING, OWN_REQUEST or REQUEST_CHANGED
+          description: NOT_PENDING, OWN_REQUEST, REQUEST_CHANGED or START_IN_PAST
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

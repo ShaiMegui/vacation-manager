@@ -99,7 +99,7 @@ The demo requests are dated from the day you run the seed, so the calendar alway
 
 ```bash
 cd backend
-npm test             # 144 tests, run twice: in Jerusalem and in Los Angeles time
+npm test             # 145 tests, run twice: in Jerusalem and in Los Angeles time
 npm run typecheck
 
 cd ../frontend
@@ -124,7 +124,7 @@ to avoid mistakes. `backend/tests/businessRules.test.ts` has one block per rule,
 |---|---|---|
 | 1 | The end date is on or after the start date; one day is allowed | 409 `END_BEFORE_START` |
 | 2 | No overlap with another pending or approved request of the same person | 409 `OVERLAPPING_REQUEST` |
-| 3 | No vacation in the past | 409 `START_IN_PAST` |
+| 3 | No vacation in the past, whether requested, edited or approved | 409 `START_IN_PAST` |
 | 4 | Only the owner edits or cancels, and only while pending | 404 `REQUEST_NOT_FOUND`, 409 `NOT_PENDING` |
 | 5 | A rejection needs a comment | 409 `COMMENT_REQUIRED` |
 | 6 | Only validators approve or reject | 403 `VALIDATOR_ONLY` |
