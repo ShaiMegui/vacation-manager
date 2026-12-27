@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { dataSource } from "../src/db/dataSource";
 import { User } from "../src/entities/User";
 import { RequestStatus, VacationRequest } from "../src/entities/VacationRequest";
@@ -149,6 +149,16 @@ describe("rule 3: no vacation in the past", () => {
   it("applies to an edit", async () => {
     const { id } = await submit(noa, "2027-04-11", "2027-04-12");
     expectError(await edit(noa, id, { startDate: YESTERDAY }), 409, "START_IN_PAST");
+  });
+
+  it("applies to a late approval, but the request can still be rejected", async () => {
+    const late = await submit(noa, "2027-04-11", "2027-04-13");
+    const startsToday = await submit(await createUser(), "2027-04-12", "2027-04-13");
+    vi.setSystemTime(new Date("2027-04-12T09:00:00Z"));
+
+    expectError(await approve(validator, late.id), 409, "START_IN_PAST");
+    expect((await approve(validator, startsToday.id)).status).toBe(200);
+    expect((await reject(validator, late.id, "Please pick new dates")).status).toBe(200);
   });
 });
 
