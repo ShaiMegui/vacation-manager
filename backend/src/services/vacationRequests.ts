@@ -201,7 +201,7 @@ export async function listOwnRequests(userId: string, status?: RequestStatus) {
 // ---------------------------------------------------------------------------
 
 /**
- * Rules 5 and 6. The role itself is checked in the input parser. `seenAt` is the updatedAt of the
+ * Rules 3, 5 and 6. The role itself is checked in the input parser. `seenAt` is the updatedAt of the
  * version the validator read: the owner can still edit a pending request in the meantime.
  */
 export async function decideRequest(
@@ -222,6 +222,10 @@ export async function decideRequest(
     assertPending(request);
     if (request.updatedAt.getTime() !== Date.parse(seenAt)) {
       throw conflict("REQUEST_CHANGED", "This request was edited in the meantime. Check it again first.");
+    }
+    // Rule 3 again: the request may have waited past its first day. Rejecting it stays possible.
+    if (decision === RequestStatus.Approved && request.startDate < today()) {
+      throw conflict("START_IN_PAST", "This vacation has already started. Reject it, or ask for new dates.");
     }
     request.decisionComment = comment;
     request.decidedById = validatorId;
