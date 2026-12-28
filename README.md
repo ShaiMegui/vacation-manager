@@ -295,7 +295,8 @@ check.
 **How we worked**
 
 1. Before any code, the AI questioned me on what the brief left open: cancelled requests, weekends, privacy,
-   sessions. The answers became a written specification that it followed all along.
+   sessions. The answers became a [written specification](CLAUDE.md) that it followed all along. It is published
+   here without my notes about the assignment and its delivery.
 2. It built one step at a time, with a commit for each and tests for every rule.
 3. It went through the screens in a visible browser, for both roles, on desktop and phone.
 4. I asked for a security review of the finished code, then for the fixes.
